@@ -16,13 +16,15 @@ function rotasSessao() {
       const seg = limitador.bloqueado(chaveEmail, chaveIp);
       if (seg) return res.status(429).json({ erro: 'Muitas tentativas. Tente novamente mais tarde.', tentarEmSegundos: seg });
 
+      // Conta a tentativa já, antes do await: senão requisições em paralelo passam todas pelo bloqueio.
+      limitador.falha(chaveEmail, chaveIp);
       const u = db.prepare('SELECT id, nome, perfil, senha_hash, ativo FROM usuarios WHERE email = ?').get(email.trim());
       const certa = senha.length <= 1024 && await auth.verificarSenha(senha, u ? u.senha_hash : await auth.HASH_FALSO);
       if (!u || !u.ativo || !certa) {
-        limitador.falha(chaveEmail, chaveIp);
         return res.status(401).json({ erro: MSG });
       }
       limitador.sucesso(chaveEmail);
+      limitador.desfazer(chaveIp);
       const token = auth.criarSessao(db, u.id, agora());
       res.set('Set-Cookie', auth.cookieSessao(token));
       res.json({ id: u.id, nome: u.nome, perfil: u.perfil });

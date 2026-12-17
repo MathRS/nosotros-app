@@ -24,7 +24,7 @@ function criarApp({ db, origem, hoje = hojeLocal, agora = () => new Date() }) {
   app.use('/api/sessao', rotasSessao());
   app.use('/api', (req, res) => res.status(404).json({ erro: 'Não encontrado' }));
 
-  const paginaPrivada = (req, res) => (auth.usuarioDaSessao(req)
+  const paginaPrivada = (req, res) => (auth.usuarioDaSessao(req, res)
     ? res.sendFile(path.join(PUBLICO, 'index.html'))
     : res.redirect('/login.html'));
   app.get(['/', '/index.html'], paginaPrivada);

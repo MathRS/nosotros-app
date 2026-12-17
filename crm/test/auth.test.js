@@ -92,6 +92,22 @@ test('5 falhas no mesmo e-mail: 6ª tentativa (senha certa) dá 429', async () =
   await t.fechar();
 });
 
+test('rajada paralela não fura o bloqueio', async () => {
+  const t = await cenario();
+  const rs = await Promise.all(Array.from({ length: 10 }, () => login(t.url, 'ana@x.com', 'errada-errada')));
+  const st = rs.map((r) => r.status);
+  assert.strictEqual(st.filter((s) => s === 401).length, 5);
+  assert.strictEqual(st.filter((s) => s === 429).length, 5);
+  assert.strictEqual((await login(t.url, 'ana@x.com', SENHA)).status, 429);
+  await t.fechar();
+});
+
+test('login certo não acumula falhas no IP', async () => {
+  const t = await cenario();
+  for (let i = 0; i < 8; i++) assert.strictEqual((await login(t.url, 'ana@x.com', SENHA)).status, 200);
+  await t.fechar();
+});
+
 test('bloqueio expira após 15 minutos', async () => {
   let agora = new Date('2026-01-01T12:00:00Z');
   const t = await cenario({ agora: () => agora });
@@ -174,8 +190,11 @@ test('sessão renova para 7 dias a partir de agora quando resta menos de 6', asy
   assert.strictEqual(t.db.prepare('SELECT expira_em e FROM sessoes').get().e, sete);
   const dois = new Date(agora.getTime() + 2 * 864e5).toISOString();
   t.db.prepare('UPDATE sessoes SET expira_em = ?').run(dois);
-  await t.req(cookie, 'GET', '/api/sessao');
+  const r = await fetch(t.url + '/api/sessao', { headers: { Cookie: cookie } });
   assert.strictEqual(t.db.prepare('SELECT expira_em e FROM sessoes').get().e, sete);
+  assert.match(r.headers.get('set-cookie'), /^crm_sessao=[^;]+;.*Max-Age=604800/);
+  const r2 = await fetch(t.url + '/api/sessao', { headers: { Cookie: cookie } });
+  assert.strictEqual(r2.headers.get('set-cookie'), null);
   await t.fechar();
 });
 

@@ -53,7 +53,7 @@ function cookieSessao(token, maxAgeS = SESSAO_MS / 1000) {
 }
 
 // Devolve {id, nome, perfil} ou null; apaga sessão expirada e renova (com throttle de escrita).
-function usuarioDaSessao(req) {
+function usuarioDaSessao(req, res) {
   const { db, agora } = req.app.locals;
   const token = tokenDoCookie(req);
   if (!token) return null;
@@ -65,12 +65,15 @@ function usuarioDaSessao(req) {
   const resta = new Date(s.expira_em).getTime() - agoraMs;
   if (!(resta > 0)) { db.prepare('DELETE FROM sessoes WHERE token_hash = ?').run(hash); return null; }
   if (!s.ativo) return null;
-  if (resta < 6 * DIA) db.prepare('UPDATE sessoes SET expira_em = ? WHERE token_hash = ?').run(new Date(agoraMs + SESSAO_MS).toISOString(), hash);
+  if (resta < 6 * DIA) {
+    db.prepare('UPDATE sessoes SET expira_em = ? WHERE token_hash = ?').run(new Date(agoraMs + SESSAO_MS).toISOString(), hash);
+    if (res) res.set('Set-Cookie', cookieSessao(token)); // o Max-Age do navegador também precisa renovar
+  }
   return { id: s.id, nome: s.nome, perfil: s.perfil };
 }
 
 function exigirLogin(req, res, next) {
-  const u = usuarioDaSessao(req);
+  const u = usuarioDaSessao(req, res);
   if (!u) return res.status(401).json({ erro: 'Não autenticado' });
   req.usuario = u;
   next();
@@ -105,6 +108,15 @@ function criarLimitador(agora) {
       }
     },
     sucesso(...chaves) { for (const c of chaves) mapa.delete(c); },
+    // desfaz uma falha contada antecipadamente (login que acabou dando certo)
+    desfazer(...chaves) {
+      for (const c of chaves) {
+        const e = mapa.get(c);
+        if (!e) continue;
+        e.n = Math.max(0, e.n - 1);
+        if (e.n < MAX_FALHAS) e.ate = 0;
+      }
+    },
   };
 }
 
