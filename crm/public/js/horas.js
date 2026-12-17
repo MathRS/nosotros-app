@@ -116,7 +116,7 @@ export async function renderHoras(alvo) {
   let aberto = null;
 
   const campo = (rotulo, tipo, chave, extra = {}) => el('label', { class: 'campo' }, el('span', { text: rotulo }),
-    el('input', { type: tipo, value: f[chave], ...extra, onchange: (ev) => { f[chave] = ev.target.value; carregar(); } }));
+    el('input', { type: tipo, value: f[chave], ...extra, onchange: (ev) => { if (!ev.target.value) { ev.target.value = f[chave]; return; } f[chave] = ev.target.value; carregar(); } }));
   const seletor = (rotulo, chave, itens) => el('label', { class: 'campo' }, el('span', { text: rotulo }),
     el('select', { value: f[chave], onchange: (ev) => { f[chave] = ev.target.value; aberto = null; carregar(); } },
       el('option', { value: '', text: 'Todos' }), itens.map(([v, t]) => el('option', { value: String(v), text: t }))));
@@ -126,12 +126,15 @@ export async function renderHoras(alvo) {
     seletor('Projeto', 'negocio', obras.map((n) => [n.id, n.titulo])),
     seletor('Pessoa', 'usuario', usuarios.filter((u) => u.ativo).map((u) => [u.id, u.nome])));
 
+  let seq = 0; // descarta respostas antigas quando os filtros mudam rápido
   async function carregar() {
+    const id = ++seq;
     const q = new URLSearchParams({ de: f.de, ate: f.ate });
     if (f.negocio) q.set('negocio', f.negocio);
     if (f.usuario) q.set('usuario', f.usuario);
     let r;
-    try { r = await api('GET', `/api/horas/resumo?${q}`); } catch (e) { corpo.replaceChildren(el('p', { class: 'erro-form', text: mensagemErro(e) })); return; }
+    try { r = await api('GET', `/api/horas/resumo?${q}`); } catch (e) { if (id !== seq) return; corpo.replaceChildren(el('p', { class: 'erro-form', text: mensagemErro(e) })); return; }
+    if (id !== seq) return;
     const k = r.kpis;
     const graficoBox = el('div', { class: 'horas__grafico' });
     const abrir = (p) => {
