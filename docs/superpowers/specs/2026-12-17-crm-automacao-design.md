@@ -1,0 +1,107 @@
+# CRM próprio — Automação Residencial
+
+Data: 2026-12-17 · Status: aguardando aprovação
+
+## Por quê
+
+O dono de um negócio de automação residencial quer um CRM do seu jeito, sem depender
+do Bitrix24 (cujo plano grátis, desde set/2026, aparentemente não tem mais API).
+Hoje usa só ele; no futuro, instaladores (até 15 usuários no total).
+Roda num servidor em casa, acessado pelo celular e pelo computador.
+
+## Objetivos
+
+- Acompanhar cada negócio do primeiro contato até a instalação concluída, num **kanban**.
+- Ficha de cliente com contato, endereço, projetos e anotações.
+- Não esquecer follow-ups nem manutenções (tela "Hoje").
+- Seguro: login, HTTPS, validação de tudo que entra.
+- Pronto para até 15 usuários com perfis admin / instalador.
+
+## Não-objetivos (agora)
+
+Orçamento em PDF, financeiro/contas, integração com WhatsApp além de link `wa.me`,
+e-mail, app nativo, vários negócios/empresas no mesmo sistema, importação do Bitrix.
+
+## Anti-objetivos (falha mesmo se "funcionar")
+
+- Perder dados (sem backup, ou backup que nunca foi testado).
+- CRM acessível pela internet aberta.
+- Manutenção trabalhosa: precisa rodar meses sem mexer.
+- Visual que copia a marca/telas do Bitrix (inspiração sim, cópia não).
+
+## Restrições
+
+- Servidor caseiro, hardware desconhecido (pode ser Raspberry Pi) → leve, sem compilação nativa.
+- Acesso **somente via Tailscale** (decisão do usuário).
+- Código na pasta `crm/` deste repositório (que contém outro app, sem relação).
+
+## Abordagens consideradas
+
+| | Abordagem | Troca | Decisão |
+|---|---|---|---|
+| A | Node + Express + SQLite, um processo, front em HTML/JS puro | Mínimo de peças; backup = copiar um arquivo | **Escolhida** |
+| B | Next.js + Postgres em Docker | Padrão de mercado, mas 3–4 peças para manter em casa; exagero para 15 usuários | Descartada |
+| C | CRM open source pronto (EspoCRM, Twenty) | Pronto rápido, mas o negócio se adapta à ferramenta — oposto do pedido | Descartada |
+| — | Streamlit (já no repo) | Ruim para kanban e controle de login | Descartada |
+
+Acesso: Tailscale (escolhido) vs Cloudflare Tunnel vs porta aberta + Caddy.
+Tailscale: nenhuma porta aberta, HTTPS automático, convidar instalador = convidar aparelho.
+
+## Design
+
+### Acesso e HTTPS
+- App escuta **apenas em `127.0.0.1:3000`**.
+- `tailscale serve --bg 3000` publica em `https://<maquina>.<tailnet>.ts.net` com certificado automático.
+- Só aparelhos da tailnet chegam ao login. O login continua obrigatório (defesa em camadas).
+
+### Stack
+- Node **24 LTS** (mínimo 22.13), Express (já no repo), banco com `node:sqlite` (embutido, sem compilação).
+- Front: HTML + CSS + JS puro servido pelo Express; kanban com drag-and-drop nativo (+ botão "mover para…" no celular, onde arrastar é ruim).
+- Testes com `node:test`.
+
+### Segurança
+- Senha: `crypto.scrypt` com sal por usuário; mínimo 10 caracteres.
+- Sessão: token aleatório (32 bytes) em cookie `HttpOnly; Secure; SameSite=Strict`, guardado no banco, expira após 7 dias sem uso; logout apaga.
+- Bloqueio: 5 tentativas erradas → 15 min de espera (por e-mail e por IP).
+- CSRF: `SameSite=Strict` + checagem do cabeçalho `Origin` em toda requisição que altera dados.
+- Cabeçalhos: CSP sem script inline, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, HSTS.
+- SQL sempre parametrizado; texto do usuário renderizado via `textContent` (nunca `innerHTML`).
+- Validação no servidor de **todo** corpo de requisição (tipos, tamanhos, enums, datas, telefone); erro 400 com mensagem por campo. Validação no navegador é só conforto.
+- Primeiro admin criado por comando no servidor (`npm run criar-usuario`), sem tela de cadastro público.
+
+### Perfis
+- **admin**: tudo, inclusive usuários e excluir registros.
+- **instalador**: vê e edita só negócios atribuídos a ele (e os clientes deles); não exclui, não gerencia usuários.
+
+### Dados
+- `usuarios` (nome, email único, hash, perfil, ativo)
+- `clientes` (nome, telefone, email, endereço, observações)
+- `negocios` (cliente, título, etapa, valor em **centavos**, cômodos, dispositivos [lista fixa: iluminação, cortinas, som, câmeras, fechaduras, climatização, rede/Wi-Fi, outros], data de instalação, responsável, `etapa_desde`)
+- `atividades` (negócio ou cliente, tipo: nota | follow-up | manutenção, texto, vencimento, concluída, autor)
+- `sessoes`
+
+Etapas (fixas no código): Contato → Visita técnica → Orçamento enviado → Fechado → Instalação → Concluído, mais **Perdido** (fora do fluxo; com motivo).
+
+### Regras
+- Mudar de etapa registra uma nota automática ("movido de X para Y por Fulano").
+- Ao entrar em **Concluído**: cria manutenção para +6 meses.
+- Card parado há mais de 7 dias na mesma etapa (exceto Concluído/Perdido) fica destacado.
+
+### Telas
+1. **Login**
+2. **Funil (kanban)** — colunas por etapa com total de valor no cabeçalho; card: cliente, título, valor, dias parado, responsável. Alternar para visão em lista. Filtro por responsável.
+3. **Negócio** (painel lateral, como no Bitrix) — dados, dispositivos, atividades, mover etapa.
+4. **Clientes** — busca por nome/telefone; ficha com botão WhatsApp (`wa.me`), negócios e anotações.
+5. **Hoje** — follow-ups e manutenções vencidas/de hoje; marcar como feito.
+6. **Usuários** (admin) — criar, desativar, trocar perfil, redefinir senha.
+
+Visual inspirado no Bitrix: barra lateral escura com ícones, topo claro, colunas com cabeçalho colorido por etapa, cards brancos com sombra leve. Fonte do sistema. Responsivo (celular primeiro na tela Hoje).
+
+### Operação
+- `systemd` service para o app (reinicia sozinho).
+- Backup diário (`systemd` timer): cópia consistente do SQLite para pasta configurável, mantém 30 dias. README explica como restaurar — e o restore é testado.
+- README passo a passo: instalar Node, Tailscale, app, criar admin, ativar backup.
+
+## Deixado para quem constrói
+
+Estrutura de pastas, nomes de rotas da API, ícones, paleta exata, formato das mensagens de erro.
