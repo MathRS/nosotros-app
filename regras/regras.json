@@ -1,0 +1,16 @@
+{
+  "ano": 2027,
+  "penitencias": [
+    { "id": "redes", "titulo": "Sem redes sociais", "tipo": "dias_semana", "dias": [4],
+      "avisoApps": true, "notificacao": { "hora": "07:00", "texto": "Hoje é quinta: sem redes sociais, pelas almas." } },
+    { "id": "doces", "titulo": "Doces e refrigerante só em festas e solenidades", "tipo": "exceto_festas",
+      "textoLiberado": "Hoje é {festa}: doces e refrigerante permitidos.",
+      "notificacaoVespera": { "hora": "20:00", "texto": "Amanhã é {festa}: doces permitidos." } },
+    { "id": "chao", "titulo": "Dormir no chão", "tipo": "dias_semana", "dias": [5],
+      "notificacao": { "hora": "21:00", "texto": "Hoje é noite de dormir no chão." } },
+    { "id": "chocolate", "titulo": "Nenhum chocolate — oferte a uma criança pobre", "tipo": "sempre",
+      "notificacao": { "diasSemana": [0], "hora": "10:00", "texto": "Recebeu chocolate? Oferte a uma criança pobre." } }
+  ],
+  "festasExtras": [],
+  "festasRemovidas": []
+}
