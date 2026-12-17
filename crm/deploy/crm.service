@@ -1,0 +1,23 @@
+[Unit]
+Description=CRM Automação Residencial
+After=network.target
+
+[Service]
+User=crm
+Group=crm
+WorkingDirectory=/opt/crm
+# Troque pela URL do seu Tailscale (veja o README)
+Environment=CRM_ORIGEM=https://MAQUINA.SEU-TAILNET.ts.net
+Environment=CRM_BANCO=/var/lib/crm/crm.db
+Environment=CRM_PORTA=3000
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning src/servidor.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/crm /var/backups/crm
+
+[Install]
+WantedBy=multi-user.target

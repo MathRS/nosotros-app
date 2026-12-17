@@ -10,6 +10,8 @@
     "start": "node --disable-warning=ExperimentalWarning src/servidor.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "dev": "CRM_ORIGEM=http://127.0.0.1:3000 node --disable-warning=ExperimentalWarning src/servidor.js",
+    "e2e": "node --disable-warning=ExperimentalWarning --test test/e2e.spec.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup.js",
     "criar-usuario": "node --disable-warning=ExperimentalWarning scripts/criar-usuario.js"
   },
   "dependencies": {

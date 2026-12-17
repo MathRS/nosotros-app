@@ -1,0 +1,15 @@
+[Unit]
+Description=Backup do banco do CRM
+
+[Service]
+Type=oneshot
+User=crm
+Group=crm
+WorkingDirectory=/opt/crm
+Environment=CRM_BANCO=/var/lib/crm/crm.db
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning scripts/backup.js --pasta /var/backups/crm
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/crm /var/backups/crm
