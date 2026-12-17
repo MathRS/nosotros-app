@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["CompartilhadoModule"] },
+  "android": { "modules": ["com.jovenssarados.pelasalmas.compartilhado.CompartilhadoModule"] }
+}
