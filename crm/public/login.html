@@ -1,3 +1,25 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Entrar</title></head>
-<body><h1>Entrar</h1><p>Placeholder — substituído na Task 9.</p></body></html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar — CRM</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="pagina-login">
+  <main class="login">
+    <div class="login__marca" aria-hidden="true"><span class="marca-ponto"></span>CRM</div>
+    <h1 class="login__titulo">Entrar</h1>
+    <form id="form-login" class="login__form" novalidate>
+      <label class="campo"><span>E-mail</span>
+        <input type="email" name="email" autocomplete="username" required autofocus></label>
+      <label class="campo"><span>Senha</span>
+        <input type="password" name="senha" autocomplete="current-password" required></label>
+      <p id="erro-login" class="erro-form" role="alert"></p>
+      <button type="submit" class="botao botao--primario botao--largo">Entrar</button>
+    </form>
+  </main>
+</body>
+</html>
