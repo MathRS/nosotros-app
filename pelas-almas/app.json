@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "pelas-almas",
+    "name": "Pelas Almas",
     "slug": "pelas-almas",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,7 +8,8 @@
     "scheme": "pelasalmas",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.jovenssarados.pelasalmas"
     },
     "android": {
       "adaptiveIcon": {
@@ -17,11 +18,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jovenssarados.pelasalmas"
     },
     "plugins": [
       "expo-router",
