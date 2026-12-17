@@ -3,6 +3,7 @@ const express = require('express');
 const auth = require('./auth');
 const { cabecalhos, exigirOrigem } = require('./seguranca');
 const rotasSessao = require('./rotas/sessao');
+const rotasClientes = require('./rotas/clientes');
 
 const PUBLICO = path.join(__dirname, '..', 'public');
 
@@ -22,6 +23,7 @@ function criarApp({ db, origem, hoje = hojeLocal, agora = () => new Date() }) {
   // Só o login é público dentro de /api.
   app.use('/api', (req, res, next) => (req.method === 'POST' && req.path === '/sessao' ? next() : auth.exigirLogin(req, res, next)));
   app.use('/api/sessao', rotasSessao());
+  app.use('/api/clientes', rotasClientes());
   app.use('/api', (req, res) => res.status(404).json({ erro: 'Não encontrado' }));
 
   const paginaPrivada = (req, res) => (auth.usuarioDaSessao(req, res)
