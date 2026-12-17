@@ -99,6 +99,10 @@ precisar de um tipo novo, ele entra numa atualização do app.
 
 ### Festas e solenidades
 
+Liberam doces e refrigerante as solenidades e as festas (grau "festa", por exemplo os apóstolos e a
+Transfiguração), cerca de 45 dias por ano. Domingos comuns e os dias das oitavas não entram, a não
+ser que o dia seja ele mesmo uma festa ou solenidade. Isso foi decidido pelo usuário.
+
 O app calcula as datas sozinho a partir da Páscoa, seguindo o calendário litúrgico do Brasil,
 com as transferências para o domingo (Epifania, Ascensão, São Pedro e São Paulo, Assunção e
 Todos os Santos). Também entram as datas fixas, como Nossa Senhora Aparecida em 12 de outubro.
