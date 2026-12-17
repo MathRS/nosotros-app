@@ -89,3 +89,19 @@ export function emBreve(alvo, titulo) {
   alvo.replaceChildren(el('section', { class: 'em-breve' },
     el('h1', { text: titulo }), el('p', { text: 'Em breve.' })));
 }
+
+// Campo de formulário com espaço para o erro da API; `erros` acumula os <span> por nome.
+export function campoForm(erros, rotulo, nome, controle, largo) {
+  erros[nome] = el('span', { class: 'erro-campo', id: `erro-${nome}` });
+  controle.setAttribute('aria-describedby', `erro-${nome}`);
+  return el('label', { class: `campo${largo ? ' campo--largo' : ''}` }, el('span', { text: rotulo }), controle, erros[nome]);
+}
+// Distribui `{erros}` da API nos campos; o que não tem campo vai para `geral`.
+export function mostrarErros(erros, geral, e) {
+  for (const s of Object.values(erros)) s.textContent = '';
+  geral.textContent = '';
+  const outros = [];
+  for (const [k, v] of Object.entries((e && e.erros) || {})) { if (erros[k]) erros[k].textContent = v; else outros.push(v); }
+  if (!e || !e.erros) outros.push((e && e.message) || 'Erro inesperado');
+  geral.textContent = outros.join('; ');
+}
