@@ -76,20 +76,29 @@ Tailscale: nenhuma porta aberta, HTTPS automático, convidar instalador = convid
 ### Dados
 - `usuarios` (nome, email único, hash, perfil, ativo)
 - `clientes` (nome, telefone, email, endereço, observações)
-- `negocios` (cliente, título, etapa, valor em **centavos**, cômodos, dispositivos [lista fixa: iluminação, cortinas, som, câmeras, fechaduras, climatização, rede/Wi-Fi, outros], data de instalação, responsável, `etapa_desde`)
+- `negocios` (cliente, título, etapa, valor em **centavos**, cômodos, dispositivos [lista fixa: iluminação, cortinas, som, câmeras, fechaduras, climatização, rede/Wi-Fi, outros], data de instalação, prazo, etiquetas, responsável, participante, `etapa_desde`)
 - `atividades` (negócio ou cliente, tipo: nota | follow-up | manutenção, texto, vencimento, concluída, autor)
 - `sessoes`
 
-Etapas (fixas no código): Contato → Visita técnica → Orçamento enviado → Fechado → Instalação → Concluído, mais **Andon** (fora do fluxo: negócio com problema que pede ação; motivo obrigatório; volta para uma etapa quando resolvido).
+Dois quadros kanban (etapas fixas no código), baseados no quadro de tarefas que o usuário já usa no Bitrix:
+
+- **Vendas**: Andon → Contato → Visita técnica → Orçamento enviado → Fechado.
+- **Obra** (o negócio entra aqui ao ser Fechado): Andon → Preparação → Execução → Retrabalho → Fila de validação → Validação → Setup → Concluído.
+  Leitura para automação residencial: Preparação = compra de material/agenda; Execução = instalação; Retrabalho = correção após teste; Validação = cliente testa e aceita; Setup = programação de cenas/app e entrega.
+
+**Andon** (primeira coluna, vermelha, nos dois quadros): negócio com problema que pede ação; motivo obrigatório; volta para a etapa anterior quando resolvido.
+Cores dos cabeçalhos como no exemplo: Andon e Retrabalho vermelhos; Preparação, Execução, Concluído (e etapas de Vendas) verdes; validações laranja; Setup magenta.
 
 ### Regras
 - Mudar de etapa registra uma nota automática ("movido de X para Y por Fulano").
+- Ao entrar em **Fechado** (Vendas): o negócio passa para Preparação (Obra).
 - Ao entrar em **Concluído**: cria manutenção para +6 meses.
 - Card parado há mais de 7 dias na mesma etapa (exceto Concluído/Andon) fica destacado.
 
 ### Telas
 1. **Login**
-2. **Funil (kanban)** — colunas por etapa com total de valor no cabeçalho; card: cliente, título, valor, dias parado, responsável. Alternar para visão em lista. Filtro por responsável.
+2. **Vendas** e **Obra** (kanban) — abas Kanban / Lista como no Bitrix; cabeçalho da coluna com nome, contagem e total de valor; botão "+" no topo da coluna cria card ali; filtro por responsável e busca.
+   Card (como no exemplo): título, cliente, selo de prazo (vermelho "-3 dias" se vencido, verde "Amanhã" se próximo, "Sem prazo"), etiquetas (#imprevisto etc.), avatares do responsável e participante, contador de comentários.
 3. **Negócio** (painel lateral, como no Bitrix) — dados, dispositivos, atividades, mover etapa.
 4. **Clientes** — busca por nome/telefone; ficha com botão WhatsApp (`wa.me`), negócios e anotações.
 5. **Hoje** — follow-ups e manutenções vencidas/de hoje; marcar como feito.
