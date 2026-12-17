@@ -307,3 +307,57 @@ a.botao { text-decoration: none; color: var(--texto); }
 }
 .painel__cliente { display: inline-block; margin-top: 2px; color: var(--primaria-escura); font-weight: 500; }
 #busca-clientes { width: min(360px, 100%); min-height: 36px; padding: 6px 10px; border: 1px solid var(--borda); border-radius: var(--raio); background: #fff; }
+
+/* Horas */
+.horas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1200px; }
+.horas__filtros { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.horas__filtros .campo { min-width: 140px; }
+.horas__corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.secao__titulo { font-size: 15px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.kpi { background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; display: grid; gap: 4px; border-left: 4px solid var(--borda); }
+.kpi--alerta { border-left-color: var(--vermelho); }
+.kpi__rotulo { font-size: 12px; font-weight: 600; color: var(--texto-2); }
+.kpi__valor { font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.linha-clicavel { cursor: pointer; }
+.linha-clicavel:hover td, .linha-sel td { background: #f4f7fa; }
+.tabela .sub { font-size: 12px; color: var(--texto-2); font-weight: 400; }
+.avanco { display: flex; align-items: center; gap: 8px; }
+.avanco progress { width: 64px; height: 8px; appearance: none; border: 0; border-radius: 4px; background: #e3e9ef; overflow: hidden; }
+.avanco progress::-webkit-progress-bar { background: #e3e9ef; }
+.avanco progress::-webkit-progress-value { background: var(--primaria); }
+.avanco progress::-moz-progress-bar { background: var(--primaria); }
+.avanco span { font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; }
+.status { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 10px; }
+.status--no_prazo { background: #e3f3e4; color: #1b5e20; }
+.status--em_risco { background: #ffe9cc; color: #8a4b00; }
+.status--atrasado { background: #fdecea; color: #b71c1c; }
+.status--concluido { background: #eef2f6; color: var(--texto-2); }
+.grafico { background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); padding: 14px 16px; display: grid; gap: 8px; }
+.grafico__caixa { width: 100%; min-height: 280px; }
+.grafico__svg { display: block; max-width: 100%; }
+.grafico__grade { stroke: #e3e9ef; stroke-width: 1; }
+.grafico__eixo { stroke: #8a98a7; stroke-width: 1; }
+.grafico__rotulo { fill: var(--texto-2); font-size: 12px; }
+.grafico__rotulo--forte { fill: var(--texto); font-weight: 600; }
+.grafico__linha { fill: none; stroke: #257de0; stroke-width: 2; stroke-linejoin: round; }
+.grafico__ponto { fill: #257de0; stroke: #fff; stroke-width: 2; }
+.grafico__estimado { stroke: var(--texto-2); stroke-width: 1.5; }
+.grafico__proj { stroke: #257de0; stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.grafico__prazo { stroke: var(--vermelho); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.grafico__legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0; padding: 0; font-size: 12px; color: var(--texto-2); }
+.grafico__legenda li { display: flex; align-items: center; gap: 6px; }
+.leg { width: 18px; height: 0; border-top: 2px solid #257de0; }
+.leg--estimado { border-top: 2px solid var(--texto-2); }
+.leg--proj { border-top: 2px dotted #257de0; }
+.leg--prazo { border-top: 2px dashed var(--vermelho); }
+.horas__pessoas { max-width: 420px; }
+.horas__lanc { background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra); padding: 16px; display: grid; gap: 10px; }
+.horas__form { display: grid; grid-template-columns: 2fr 1fr 1fr 2fr auto; gap: 12px; align-items: end; }
+.horas__form > .erro-form { grid-column: 1 / -1; }
+@media (max-width: 767px) {
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi__valor { font-size: 22px; }
+  .horas__form { grid-template-columns: 1fr; }
+  .horas__filtros .campo { flex: 1 1 calc(50% - 14px); }
+}
