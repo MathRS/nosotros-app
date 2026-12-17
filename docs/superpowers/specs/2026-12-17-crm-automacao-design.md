@@ -19,7 +19,7 @@ Roda num servidor em casa, acessado pelo celular e pelo computador.
 
 ## Não-objetivos (agora)
 
-Orçamento em PDF, financeiro/contas, integração com WhatsApp além de link `wa.me`,
+Controle de horas dentro do card (fica na página Horas), orçamento em PDF, financeiro/contas, integração com WhatsApp além de link `wa.me`,
 e-mail, app nativo, vários negócios/empresas no mesmo sistema, importação do Bitrix.
 
 ## Anti-objetivos (falha mesmo se "funcionar")
@@ -78,7 +78,10 @@ Tailscale: nenhuma porta aberta, HTTPS automático, convidar instalador = convid
 - `clientes` (nome, telefone, email, endereço, observações)
 - `negocios` (cliente, título, etapa, valor em **centavos**, cômodos, dispositivos [lista fixa: iluminação, cortinas, som, câmeras, fechaduras, climatização, rede/Wi-Fi, outros], data de instalação, prazo, etiquetas, responsável, participante, `etapa_desde`)
 - `atividades` (negócio ou cliente, tipo: nota | follow-up | manutenção, texto, vencimento, concluída, autor)
+- `apontamentos` (negócio, usuário, início, fim, horas, observação) — horas trabalhadas
 - `sessoes`
+
+Negócio ganha também: `horas_estimadas` e `arquivado` (sim/não, data, motivo).
 
 Dois quadros kanban (etapas fixas no código), baseados no quadro de tarefas que o usuário já usa no Bitrix:
 
@@ -93,6 +96,8 @@ Cores dos cabeçalhos como no exemplo: Andon e Retrabalho vermelhos; Preparaçã
 - Mudar de etapa registra uma nota automática ("movido de X para Y por Fulano").
 - Ao entrar em **Fechado** (Vendas): o negócio passa para Preparação (Obra).
 - Ao entrar em **Concluído**: cria manutenção para +6 meses.
+- **Arquivar** (botão no painel do negócio, qualquer etapa; mais à mão no Andon): motivo obrigatório; some dos quadros, continua na ficha do cliente e numa lista "Arquivados" (filtro), de onde pode ser desarquivado. Admin e responsável podem arquivar.
+- Horas: cronômetro play/stop no painel do negócio (um ativo por usuário; iniciar outro para o anterior) e lançamento manual (data + horas) para quem esqueceu; editar/excluir só o próprio apontamento (admin: todos).
 - Card parado há mais de 7 dias na mesma etapa (exceto Concluído/Andon) fica destacado.
 
 ### Telas
@@ -102,7 +107,13 @@ Cores dos cabeçalhos como no exemplo: Andon e Retrabalho vermelhos; Preparaçã
 3. **Negócio** (painel lateral, como no Bitrix) — dados, dispositivos, atividades, mover etapa.
 4. **Clientes** — busca por nome/telefone; ficha com botão WhatsApp (`wa.me`), negócios e anotações.
 5. **Hoje** — follow-ups e manutenções vencidas/de hoje; marcar como feito.
-6. **Usuários** (admin) — criar, desativar, trocar perfil, redefinir senha.
+6. **Horas** (página própria, fora dos cards) — filtros por período, projeto e pessoa.
+   - KPIs no topo: horas lançadas no período; % do estimado consumido (todos os projetos ativos); projetos acima do estimado; projetos com término projetado depois do prazo.
+   - Tabela por projeto: estimado, realizado, restante, avanço %, ritmo (h/dia, média dos últimos 14 dias), término projetado, prazo, status (no prazo / em risco / atrasado).
+   - Gráfico por projeto: horas acumuladas no tempo com a linha do estimado e a projeção pontilhada até o término.
+   - Horas por pessoa no período (para quando houver instaladores).
+   - Regras: avanço = realizado ÷ estimado (no máximo 99% até Concluído; 100% em Concluído). Término projetado = hoje + restante ÷ ritmo; sem lançamentos recentes → "sem ritmo". Em risco = término projetado passa do prazo; Atrasado = prazo vencido e não concluído.
+7. **Usuários** (admin) — criar, desativar, trocar perfil, redefinir senha.
 
 Visual inspirado no Bitrix: barra lateral escura com ícones, topo claro, colunas com cabeçalho colorido por etapa, cards brancos com sombra leve. Fonte do sistema. Responsivo (celular primeiro na tela Hoje).
 
