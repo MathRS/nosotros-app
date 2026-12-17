@@ -80,12 +80,12 @@ Tailscale: nenhuma porta aberta, HTTPS automático, convidar instalador = convid
 - `atividades` (negócio ou cliente, tipo: nota | follow-up | manutenção, texto, vencimento, concluída, autor)
 - `sessoes`
 
-Etapas (fixas no código): Contato → Visita técnica → Orçamento enviado → Fechado → Instalação → Concluído, mais **Perdido** (fora do fluxo; com motivo).
+Etapas (fixas no código): Contato → Visita técnica → Orçamento enviado → Fechado → Instalação → Concluído, mais **Andon** (fora do fluxo: negócio com problema que pede ação; motivo obrigatório; volta para uma etapa quando resolvido).
 
 ### Regras
 - Mudar de etapa registra uma nota automática ("movido de X para Y por Fulano").
 - Ao entrar em **Concluído**: cria manutenção para +6 meses.
-- Card parado há mais de 7 dias na mesma etapa (exceto Concluído/Perdido) fica destacado.
+- Card parado há mais de 7 dias na mesma etapa (exceto Concluído/Andon) fica destacado.
 
 ### Telas
 1. **Login**
