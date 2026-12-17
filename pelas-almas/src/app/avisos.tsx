@@ -38,11 +38,17 @@ function AvisosIos() {
 
 function AvisosAndroid() {
   const [acesso, setAcesso] = useState(false);
+  const [alarme, setAlarme] = useState(true);
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
   const apps = Compartilhado?.listarApps?.() ?? [];
 
   useEffect(() => {
-    const atualizar = () => setAcesso(Compartilhado?.temAcessoUso?.() ?? false);
+    const atualizar = () => {
+      setAcesso(Compartilhado?.temAcessoUso?.() ?? false);
+      setAlarme(Compartilhado?.temAlarmeExato?.() ?? true);
+      // Reavalia o monitor de hoje depois que a pessoa volta das configurações.
+      Compartilhado?.salvarAppsEscolhidos?.(Compartilhado?.appsEscolhidos?.() ?? []);
+    };
     atualizar();
     setEscolhidos(Compartilhado?.appsEscolhidos?.() ?? []);
     const s = AppState.addEventListener('change', e => e === 'active' && atualizar());
@@ -68,6 +74,10 @@ function AvisosAndroid() {
           <Switch accessibilityLabel={a.nome} value={escolhidos.includes(a.pacote)} onValueChange={v => alternar(a.pacote, v)} />
         </ThemedView>
       ))}
+      <ThemedText>3. Permita que o aviso ligue sozinho à meia-noite:</ThemedText>
+      {alarme
+        ? <ThemedText type="smallBold">Alarmes permitidos ✓</ThemedText>
+        : <Botao titulo="Permitir alarmes" onPress={() => Compartilhado?.abrirConfigAlarme?.()} />}
       <ThemedText type="small" themeColor="textSecondary">
         Nos dias de penitência, uma notificação fixa mostra que o aviso está ativo.
       </ThemedText>

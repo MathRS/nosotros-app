@@ -9,6 +9,8 @@ type Compartilhado = {
   salvarAppsEscolhidos?(pacotes: string[]): void;
   temAcessoUso?(): boolean;
   abrirConfigAcessoUso?(): void;
+  temAlarmeExato?(): boolean;
+  abrirConfigAlarme?(): void;
 };
 
 // null no Jest e na web: as chamadas viram no-op.
