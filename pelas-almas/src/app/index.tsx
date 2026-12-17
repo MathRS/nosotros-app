@@ -10,7 +10,7 @@ import { useRegras } from '@/useRegras';
 
 export default function Hoje() {
   const r = useRegras();
-  const hoje = new Date();
+  const hoje = r?.hoje ?? new Date();
   const dia = r && penitenciasDoDia(isoLocal(hoje), r.regras);
   return (
     <Tela>

@@ -41,3 +41,7 @@ test('validação', () => {
   expect(validarRegras({ ...arquivo, penitencias: [{ id: 'x', titulo: 'x', tipo: 'outro' }] })).toBeNull();
   expect(validarRegras({ ...arquivo, penitencias: [{ id: 'x', titulo: 'x', tipo: 'dias_semana' }] })).toBeNull();
 });
+
+test('textoLiberado que não é texto é recusado', () => {
+  expect(validarRegras({ ...arquivo, penitencias: [{ id: 'd', titulo: 'd', tipo: 'exceto_festas', textoLiberado: 5 }] })).toBeNull();
+});

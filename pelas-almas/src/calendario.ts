@@ -21,6 +21,8 @@ function pascoaUtc(ano: number): number {
 
 export const pascoa = (ano: number) => iso(pascoaUtc(ano));
 
+const FESTAS_DO_SENHOR = ['Apresentação do Senhor', 'Transfiguração do Senhor', 'Exaltação da Santa Cruz', 'Dedicação da Basílica do Latrão'];
+
 const FESTAS_FIXAS: [number, number, string][] = [
   [1, 25, 'Conversão de São Paulo'], [2, 2, 'Apresentação do Senhor'], [2, 22, 'Cátedra de São Pedro'],
   [4, 25, 'São Marcos'], [5, 3, 'São Filipe e São Tiago'], [5, 14, 'São Matias'],
@@ -32,7 +34,6 @@ const FESTAS_FIXAS: [number, number, string][] = [
   [12, 27, 'São João Evangelista'], [12, 28, 'Santos Inocentes'],
 ];
 
-// shortcut: festas que caem em domingo comum continuam contando; mudar se a coordenação pedir.
 export function festasDoAno(ano: number): Festa[] {
   const P = pascoaUtc(ano);
   const p = (dias: number) => P + dias * DIA;
@@ -67,7 +68,9 @@ export function festasDoAno(ano: number): Festa[] {
   ];
   const fes: [number, string][] = [
     [batismo, 'Batismo do Senhor'], [sagradaFamilia, 'Sagrada Família'],
-    ...FESTAS_FIXAS.map(([m, d, n]) => [utc(ano, m, d), n] as [number, string]),
+    ...FESTAS_FIXAS.map(([m, d, n]) => [utc(ano, m, d), n] as [number, string])
+      // Festa de santo não é celebrada no domingo, na Semana Santa nem na oitava da Páscoa; as do Senhor vencem o domingo comum.
+      .filter(([t, n]) => FESTAS_DO_SENHOR.includes(n) ? !(t >= p(-7) && t <= p(7)) : dow(t) !== 0 && !(t >= p(-7) && t <= p(7))),
   ];
 
   return [

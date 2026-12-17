@@ -37,6 +37,7 @@ export function validarRegras(x: any): Regras | null {
     if (!p || typeof p.id !== 'string' || typeof p.titulo !== 'string') return null;
     if (!['sempre', 'dias_semana', 'exceto_festas'].includes(p.tipo)) return null;
     if (p.tipo === 'dias_semana' && !ehDiasSemana(p.dias)) return null;
+    if (p.textoLiberado !== undefined && typeof p.textoLiberado !== 'string') return null;
     if (!notificacaoOk(p.notificacao) || !notificacaoOk(p.notificacaoVespera)) return null;
   }
   const extras = x.festasExtras ?? [];

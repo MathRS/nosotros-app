@@ -8,7 +8,10 @@ export type RegrasCarregadas = { regras: Regras; atualizadoEm: string | null };
 
 export async function carregarRegras(fetchFn: typeof fetch = fetch, storage: Armazenamento = AsyncStorage): Promise<RegrasCarregadas> {
   try {
-    const resp = await fetchFn(URL_REGRAS, { cache: 'no-store' });
+    // Rede lenta não pode deixar a tela em branco: desiste em 5 s.
+    const controle = new AbortController();
+    const limite = setTimeout(() => controle.abort(), 5000);
+    const resp = await fetchFn(URL_REGRAS, { cache: 'no-store', signal: controle.signal }).finally(() => clearTimeout(limite));
     const regras = resp.ok ? validarRegras(await resp.json()) : null;
     if (regras) {
       const novo = { regras, atualizadoEm: new Date().toISOString() };

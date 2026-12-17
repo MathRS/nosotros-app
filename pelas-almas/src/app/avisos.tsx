@@ -40,7 +40,7 @@ function AvisosAndroid() {
   const [acesso, setAcesso] = useState(false);
   const [alarme, setAlarme] = useState(true);
   const [escolhidos, setEscolhidos] = useState<string[]>([]);
-  const apps = Compartilhado?.listarApps?.() ?? [];
+  const [apps] = useState(() => Compartilhado?.listarApps?.() ?? []);
 
   useEffect(() => {
     const atualizar = () => {

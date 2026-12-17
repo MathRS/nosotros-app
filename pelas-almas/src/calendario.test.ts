@@ -52,3 +52,10 @@ test('2027 tem entre 40 e 50 dias, ordenados', () => {
   expect(lista.length).toBeLessThanOrEqual(50);
   expect([...lista].sort((a, b) => a.data.localeCompare(b.data))).toEqual(lista);
 });
+
+test('festa de santo em domingo, na Semana Santa ou na oitava da Páscoa não é celebrada', () => {
+  expect(em(2027, 'São Marcos')).toBeUndefined(); // 25/04/2027 domingo
+  expect(em(2027, 'São Tiago')).toBeUndefined(); // 25/07/2027 domingo
+  expect(em(2019, 'São Marcos')).toBeUndefined(); // quinta da oitava da Páscoa
+  expect(em(2028, 'Transfiguração do Senhor')).toBe('2028-08-06'); // festa do Senhor vence o domingo
+});

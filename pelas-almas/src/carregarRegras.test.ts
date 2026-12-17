@@ -30,3 +30,12 @@ test('sem internet e sem nada guardado usa as regras embutidas', async () => {
   expect(r.regras.ano).toBe(arquivo.ano);
   expect(r.atualizadoEm).toBeNull();
 });
+
+test('internet que não responde desiste em 5 s e usa as regras guardadas/embutidas', async () => {
+  jest.useFakeTimers();
+  const travada = (_: any, init: any) => new Promise<any>((_, rejeita) => init?.signal?.addEventListener('abort', () => rejeita(new Error('abort'))));
+  const p = carregarRegras(travada as any, memoria());
+  await jest.advanceTimersByTimeAsync(5000);
+  expect((await p).regras.ano).toBe(arquivo.ano);
+  jest.useRealTimers();
+});
