@@ -8,7 +8,9 @@
   },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/servidor.js",
-    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "dev": "CRM_ORIGEM=http://127.0.0.1:3000 node --disable-warning=ExperimentalWarning src/servidor.js",
+    "criar-usuario": "node --disable-warning=ExperimentalWarning scripts/criar-usuario.js"
   },
   "dependencies": {
     "express": "^4.22.3"

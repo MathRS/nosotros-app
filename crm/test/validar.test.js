@@ -100,3 +100,14 @@ test('usuario', () => {
   ok(v.validarUsuario({ nome: 'a' }, { parcial: true }));
   erro(v.validarUsuario({ senha: 'curta' }, { parcial: true }), 'senha');
 });
+
+test('senha: máximo 1024 caracteres', () => {
+  const base = { nome: 'A', email: 'a@b.co', perfil: 'admin' };
+  assert.strictEqual(v.validarUsuario({ ...base, senha: 'x'.repeat(1024) }).ok, true);
+  assert.ok(v.validarUsuario({ ...base, senha: 'x'.repeat(1025) }).erros.senha);
+});
+
+test('opcionais só com espaços contam como vazios (null)', () => {
+  const r = v.validarCliente({ nome: 'A', email: '   ', endereco: '   ', telefone: '  ', observacoes: ' \t ' });
+  assert.deepStrictEqual(r, { ok: true, valor: { nome: 'A', email: null, endereco: null, telefone: null, observacoes: null } });
+});

@@ -2,7 +2,7 @@ const DISPOSITIVOS = ['iluminacao', 'cortinas', 'som', 'cameras', 'fechaduras', 
 
 const ehObjeto = (c) => c !== null && typeof c === 'object' && !Array.isArray(c);
 const tem = (c, k) => Object.hasOwn(c, k);
-const vazio = (x) => x === undefined || x === null || x === '';
+const vazio = (x) => x === undefined || x === null || (typeof x === 'string' && x.trim() === '');
 
 function dataValida(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -125,7 +125,7 @@ const validarApontamento = montar({
 const validarUsuario = montar({
   nome: { obrig: true, norm: texto(1, 120) },
   email: { obrig: true, norm: email },
-  senha: { obrig: true, norm: (x) => { if (typeof x !== 'string' || x.length < 10) throw 'mínimo 10 caracteres'; return x; } },
+  senha: { obrig: true, norm: (x) => { if (typeof x !== 'string' || x.length < 10) throw 'mínimo 10 caracteres'; if (x.length > 1024) throw 'máximo 1024 caracteres'; return x; } },
   perfil: { obrig: true, norm: enumDe(['admin', 'instalador']) },
 });
 
