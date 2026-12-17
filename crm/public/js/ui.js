@@ -31,7 +31,8 @@ export function hojeLocal() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
-export const dataBR = (s) => (s ? s.slice(0, 10).split('-').reverse().join('/') : '');
+// 'YYYY-MM-DD' vira dd/mm/aaaa direto; timestamp ISO (com hora, UTC) vira a data local.
+export const dataBR = (s) => (!s ? '' : s.length > 10 ? new Date(s).toLocaleDateString('pt-BR') : s.split('-').reverse().join('/'));
 export const diasEntre = (de, ate) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86400000);
 
 export function iniciais(nome) {

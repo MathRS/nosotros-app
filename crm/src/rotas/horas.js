@@ -87,6 +87,25 @@ function rotasHoras() {
     res.status(204).end();
   });
 
+  // Lançamentos concluídos no período; instalador só vê os próprios, admin vê todos.
+  r.get('/', (req, res) => {
+    const { db, hoje: hojeFn } = req.app.locals;
+    const hoje = hojeFn();
+    const de = req.query.de ?? kpi.somaDias(hoje, -30);
+    const ate = req.query.ate ?? hoje;
+    const erros = {};
+    if (!dataValida(de)) erros.de = 'data inválida';
+    if (!dataValida(ate)) erros.ate = 'data inválida';
+    if (Object.keys(erros).length) return res.status(400).json({ erros });
+    const f = filtroNegocios(req.usuario, 'n');
+    res.json(db.prepare(
+      `SELECT a.id, a.negocio_id, a.usuario_id, a.data, a.horas, a.observacao, n.titulo AS negocio_titulo, u.nome AS usuario_nome
+       FROM apontamentos a JOIN negocios n ON n.id = a.negocio_id JOIN usuarios u ON u.id = a.usuario_id
+       WHERE a.horas IS NOT NULL AND a.data >= ? AND a.data <= ? AND ${f.sql} AND (? OR a.usuario_id = ?)
+       ORDER BY a.data DESC, a.id DESC`,
+    ).all(de, ate, ...f.params, ehAdmin(req.usuario) ? 1 : 0, req.usuario.id));
+  });
+
   r.get('/resumo', (req, res) => {
     const { db, hoje: hojeFn } = req.app.locals;
     const hoje = hojeFn();

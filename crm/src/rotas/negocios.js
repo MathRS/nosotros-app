@@ -17,7 +17,9 @@ function maisSeisMeses(hoje) {
   return alvo.toISOString().slice(0, 10);
 }
 
-const diasParado = (etapaDesde, hoje) => Math.max(0, Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${etapaDesde.slice(0, 10)}T00:00:00Z`)) / DIA_MS));
+// etapa_desde é ISO UTC; compara a data local (fuso do servidor) com hoje.
+const dataLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const diasParado = (etapaDesde, hoje) => Math.max(0, Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${dataLocal(etapaDesde)}T00:00:00Z`)) / DIA_MS));
 
 function rotasNegocios() {
   const r = Router();
@@ -123,7 +125,7 @@ function rotasNegocios() {
         .run(mov.quadro, mov.etapa, t, mov.etapa_antes_andon, mov.motivo_andon, t, n.id);
       nota(db, n.id, req.usuario.id,
         `Movido de ${NOMES_ETAPA[n.etapa]} para ${nomeNovo} por ${req.usuario.nome}${mov.etapa === 'andon' ? ` — Motivo: ${mov.motivo_andon}` : ''}`, t);
-      if (mov.criarManutencao) {
+      if (mov.criarManutencao && !db.prepare("SELECT 1 FROM atividades WHERE negocio_id = ? AND tipo = 'manutencao' AND automatica = 1 AND concluida = 0").get(n.id)) {
         db.prepare("INSERT INTO atividades (negocio_id, cliente_id, tipo, texto, vencimento, automatica, autor_id, criado_em) VALUES (?, ?, 'manutencao', ?, ?, 1, ?, ?)")
           .run(n.id, n.cliente_id, `Manutenção preventiva — ${n.titulo}`, maisSeisMeses(hoje()), req.usuario.id, t);
       }

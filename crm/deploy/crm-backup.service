@@ -7,8 +7,10 @@ User=crm
 Group=crm
 WorkingDirectory=/opt/crm
 Environment=CRM_BANCO=/var/lib/crm/crm.db
+Environment=TZ=America/Sao_Paulo
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning scripts/backup.js --pasta /var/backups/crm
 NoNewPrivileges=yes
+UMask=0077
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

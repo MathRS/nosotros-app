@@ -31,9 +31,12 @@ sudo npm ci --omit=dev
 sudo useradd --system --home /var/lib/crm --shell /usr/sbin/nologin crm
 sudo mkdir -p /var/lib/crm /var/backups/crm
 sudo chown crm:crm /var/lib/crm /var/backups/crm
+sudo chmod 700 /var/backups/crm   # os backups têm dados de clientes e hashes de senha
 ```
 
-`/var/lib/crm` guarda o banco (`crm.db`). `/var/backups/crm` guarda os backups. **Recomendado:** colocar os backups em outro disco (um HD externo ou pendrive). Monte o disco, por exemplo em `/mnt/backup`, crie `/mnt/backup/crm` com dono `crm` e troque `/var/backups/crm` por esse caminho em `deploy/crm-backup.service` (duas vezes: `ReadWritePaths` e `--pasta`) e em `deploy/crm.service` (`ReadWritePaths`) antes do passo 6.
+`/var/lib/crm` guarda o banco (`crm.db`). `/var/backups/crm` guarda os backups. **Recomendado:** colocar os backups em outro disco (um HD externo ou pendrive). Monte o disco, por exemplo em `/mnt/backup`, crie `/mnt/backup/crm` com dono `crm` e troque `/var/backups/crm` por esse caminho **só** em `deploy/crm-backup.service` (duas vezes: `ReadWritePaths` e `--pasta`) e use `chmod 700` nele, antes do passo 6. O `crm.service` não precisa do caminho: assim o CRM sobe mesmo que o disco de backup esteja desconectado (só o backup falha).
+
+**Fuso horário:** os dois serviços usam `Environment=TZ=America/Sao_Paulo` (define o "hoje" do CRM e os nomes dos backups). Para outro fuso, troque essa linha nos dois arquivos `.service` (lista: `timedatectl list-timezones`).
 
 ## 4. Instalar o Tailscale e publicar o CRM
 
@@ -91,18 +94,21 @@ Se o cabeçalho **não** vier, todos parecerão ter o mesmo IP: as 5 senhas erra
 
 O instalador só vê os negócios em que é responsável ou participante.
 
+Atenção: compartilhar a máquina no Tailscale expõe todas as portas dela ao convidado, a menos que uma ACL restrinja o acesso à porta 443; veja as ACLs do Tailscale (<https://tailscale.com/kb/1018/acls>).
+
 ## Restaurar um backup
 
 ```bash
 sudo systemctl stop crm
-ls /var/backups/crm                                  # escolha o arquivo
+sudo cp /var/lib/crm/crm.db /var/lib/crm/crm.db.antes-de-restaurar   # guarda o banco atual, por segurança
+ls /var/backups/crm                                  # pasta de backups configurada; escolha o arquivo
 sudo cp /var/backups/crm/crm-AAAA-MM-DD-HHMMSS.db /var/lib/crm/crm.db
 sudo rm -f /var/lib/crm/crm.db-wal /var/lib/crm/crm.db-shm
 sudo chown crm:crm /var/lib/crm/crm.db
 sudo systemctl start crm
 ```
 
-Remover os arquivos `-wal` e `-shm` é importante: eles pertencem ao banco antigo e corrompem o restaurado.
+Se você trocou a pasta de backups (passo 3), use a sua no lugar de `/var/backups/crm`. Remover os arquivos `-wal` e `-shm` é importante: eles pertencem ao banco antigo e corrompem o restaurado.
 
 ## Atualizar o programa
 

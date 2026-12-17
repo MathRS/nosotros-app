@@ -89,7 +89,7 @@ function rotaHoje() {
        WHERE a.tipo IN ('followup', 'manutencao') AND a.concluida = 0 AND a.vencimento <= ?
          AND CASE WHEN a.negocio_id IS NULL
                THEN (? OR EXISTS (SELECT 1 FROM negocios n2 WHERE n2.cliente_id = c.id AND ${f2.sql}))
-               ELSE n.arquivado_em IS NULL AND ${f.sql} END
+               ELSE (n.arquivado_em IS NULL OR a.tipo = 'manutencao') AND ${f.sql} END
        ORDER BY a.vencimento, a.id`,
     ).all(h, ehAdmin(req.usuario) ? 1 : 0, ...f2.params, ...f.params);
     res.json({ atrasadas: linhas.filter((l) => l.vencimento < h), hoje: linhas.filter((l) => l.vencimento === h) });

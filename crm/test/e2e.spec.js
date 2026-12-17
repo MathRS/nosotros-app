@@ -53,7 +53,8 @@ test('fluxo completo: login, cliente, negócio, fechar, horas', { timeout: 90000
     await page.waitForSelector('.cronometro:not(.cronometro--ativo)');
 
     await page.goto(`${url}/#/horas`);
-    await page.locator('table').getByText('Automação sala').waitFor();
+    await page.getByRole('button', { name: 'Automação sala', exact: true }).waitFor();
+    await page.locator('section[aria-label=Lançamentos] table').waitFor();
   } finally {
     await browser.close();
     servidor.closeAllConnections();

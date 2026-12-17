@@ -104,7 +104,7 @@ async function ficha(alvo, id) {
     el('button', { type: 'button', class: 'link', text: n.titulo, onclick: () => abrirPainelNegocio(n.id) }),
     el('span', { class: 'etiqueta', text: `${n.quadro === 'vendas' ? 'Vendas' : 'Obra'} · ${NOMES_ETAPA[n.etapa]}` }),
     n.arquivado_em ? el('span', { class: 'selo selo--neutro', text: 'Arquivado' }) : null,
-    n.arquivado_em ? el('button', {
+    n.arquivado_em && (admin || n.responsavel_id === sessao.usuario.id) ? el('button', {
       type: 'button', class: 'botao botao--leve botao--peq', text: 'Desarquivar',
       onclick: async () => {
         try { await api('POST', `/api/negocios/${n.id}/desarquivar`); aviso('Negócio desarquivado', 'ok'); await ficha(alvo, id); } catch (e) { aviso(e.message); }

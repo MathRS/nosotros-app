@@ -154,3 +154,19 @@ test('admin PATCH e DELETE; busca com curinga literal', async () => {
   assert.strictEqual((await t.req(t.admin, 'GET', `/api/negocios/${n.id}`)).status, 404);
   await t.fechar();
 });
+
+test('reconcluir não duplica manutenção automática aberta', async () => {
+  const t = await cenario({ hoje: () => '2026-08-31' });
+  const n = await t.obra('setup');
+  const mover = (etapa) => t.req(t.admin, 'POST', `/api/negocios/${n.id}/mover`, { etapa });
+  await mover('concluido');
+  await mover('execucao');
+  await mover('concluido');
+  const q = () => t.db.prepare("SELECT COUNT(*) c FROM atividades WHERE negocio_id = ? AND tipo = 'manutencao'").get(n.id).c;
+  assert.strictEqual(q(), 1);
+  t.db.prepare("UPDATE atividades SET concluida = 1 WHERE negocio_id = ? AND tipo = 'manutencao'").run(n.id);
+  await mover('execucao');
+  await mover('concluido');
+  assert.strictEqual(q(), 2);
+  await t.fechar();
+});

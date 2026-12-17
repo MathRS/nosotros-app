@@ -116,3 +116,18 @@ test('DELETE: autor ou admin; automática -> 403 até para admin; alheio -> 404'
   assert.strictEqual((await t.req(t.admin, 'DELETE', '/api/atividades/9999')).status, 404);
   await t.fechar();
 });
+
+test('manutenção de projeto concluído e arquivado continua aparecendo em Hoje', async () => {
+  let h = HOJE;
+  const t = await iniciar({ hoje: () => h });
+  await criarUsuario(t.db, { nome: 'Ana', email: 'ana@x.com', senha: SENHA, perfil: 'admin' });
+  const admin = await t.entrar('ana@x.com', SENHA);
+  const cli = Number(t.db.prepare("INSERT INTO clientes (nome, criado_em) VALUES ('Carlos', '2026-01-01')").run().lastInsertRowid);
+  const n = (await t.req(admin, 'POST', '/api/negocios', { cliente_id: cli, titulo: 'Casa', quadro: 'obra', etapa: 'setup' })).corpo;
+  await t.req(admin, 'POST', `/api/negocios/${n.id}/mover`, { etapa: 'concluido' });
+  await t.req(admin, 'POST', `/api/negocios/${n.id}/arquivar`, { motivo: 'entregue' });
+  h = '2027-01-01'; // ~200 dias depois
+  const r = (await t.req(admin, 'GET', '/api/hoje')).corpo;
+  assert.deepStrictEqual(r.atrasadas.map((a) => a.tipo), ['manutencao']);
+  await t.fechar();
+});

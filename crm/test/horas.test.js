@@ -172,3 +172,19 @@ test('resumo: sem estimativa em lugar nenhum -> pct null; arquivado e instalador
   assert.strictEqual(ins.kpis.horas_periodo, 1);
   await t.fechar();
 });
+
+test('GET /api/horas: lançamentos finalizados do período; instalador só os seus', async () => {
+  const t = await cenario();
+  const a = t.obra();
+  await t.lanca(t.inst, a, '2026-06-10', 2);
+  await t.lanca(t.admin, a, '2026-06-14', 1);
+  await t.lanca(t.inst, a, '2026-05-01', 5); // fora do período padrão
+  await t.req(t.inst, 'POST', '/api/horas/iniciar', { negocio_id: a }); // em andamento: fora
+  const adm = (await t.req(t.admin, 'GET', '/api/horas')).corpo;
+  assert.deepStrictEqual(adm.map((x) => [x.data, x.usuario_nome, x.negocio_titulo]), [['2026-06-14', 'Ana', 'Casa'], ['2026-06-10', 'Beto', 'Casa']]);
+  const meu = (await t.req(t.inst, 'GET', '/api/horas?de=2026-01-01&ate=2026-06-15')).corpo;
+  assert.deepStrictEqual(meu.map((x) => x.horas), [2, 5]);
+  assert.strictEqual((await t.req(t.outro, 'GET', '/api/horas')).corpo.length, 0);
+  assert.strictEqual((await t.req(t.admin, 'GET', '/api/horas?de=x')).status, 400);
+  await t.fechar();
+});

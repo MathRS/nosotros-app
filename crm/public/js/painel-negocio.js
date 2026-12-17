@@ -139,6 +139,12 @@ async function acao(caminho, corpo, ok) {
   } catch (e) { aviso(mensagemErro(e)); }
 }
 
+function parar(ativo) {
+  const h = (Date.now() - Date.parse(ativo.inicio)) / 3600000;
+  if (h > 12 && !confirm(`O cronômetro está ligado há ${horasTxt(h)}. Parar e lançar tudo isso? Se foi esquecimento, pare e corrija o lançamento na página Horas.`)) return;
+  return acao('/api/horas/parar', {}, 'Cronômetro parado');
+}
+
 function cronometro(n, ativo) {
   const aqui = ativo && ativo.negocio_id === n.id;
   const tempo = el('span', { class: 'cronometro__tempo', 'aria-live': 'off' });
@@ -155,7 +161,7 @@ function cronometro(n, ativo) {
     aqui ? tempo : null,
     n.arquivado_em ? null : el('button', {
       type: 'button', class: `botao ${aqui ? 'botao--parar' : 'botao--primario'}`, text: aqui ? 'Parar' : 'Iniciar',
-      onclick: () => (aqui ? acao('/api/horas/parar', {}, 'Cronômetro parado') : acao('/api/horas/iniciar', { negocio_id: n.id }, 'Cronômetro iniciado')),
+      onclick: () => (aqui ? parar(ativo)  : acao('/api/horas/iniciar', { negocio_id: n.id }, 'Cronômetro iniciado')),
     }));
 }
 

@@ -1,5 +1,5 @@
-import { api, mensagemErro } from './api.js';
-import { el, campoForm, mostrarErros, aviso, dataBR, hojeLocal, diasEntre } from './ui.js';
+import { api, sessao, mensagemErro } from './api.js';
+import { el, campoForm, mostrarErros, aviso, dataBR, hojeLocal, diasEntre, dialogo } from './ui.js';
 import { NOMES_ETAPA } from './etapas.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -102,7 +102,7 @@ function tabelaProjetos(projetos, aoAbrir, selecionado) {
     el('td', { class: 'num', text: hh(p.estimado) }), el('td', { class: 'num', text: hh(p.realizado) }), el('td', { class: 'num', text: hh(p.restante) }),
     el('td', {}, p.avanco === null ? '—' : el('div', { class: 'avanco' },
       el('progress', { max: 100, value: p.avanco, 'aria-label': `Avanço ${p.avanco}%` }), el('span', { text: `${p.avanco}%` }))),
-    el('td', { class: 'num', text: nf.format(p.ritmo) }), el('td', { text: dia(p.termino) }), el('td', { text: dia(p.prazo) }),
+    el('td', { class: 'num', text: p.ritmo > 0 ? nf.format(p.ritmo) : 'sem ritmo' }), el('td', { text: p.ritmo > 0 ? dia(p.termino) : '—' }), el('td', { text: dia(p.prazo) }),
     el('td', {}, el('span', { class: `status status--${p.status}`, text: STATUS[p.status] || p.status })));
   return el('div', { class: 'tabela-rolagem' }, el('table', { class: 'tabela' },
     el('thead', {}, el('tr', {}, cols.map((c, i) => el('th', { class: i >= 2 && i <= 4 || i === 6 ? 'num' : '', text: c })))),
@@ -159,6 +159,50 @@ export async function renderHoras(alvo) {
         el('thead', {}, el('tr', {}, el('th', { text: 'Pessoa' }), el('th', { class: 'num', text: 'Horas' }))),
         el('tbody', {}, r.por_pessoa.map((p) => el('tr', {}, el('td', { text: p.nome }), el('td', { class: 'num', text: hh(p.horas) })))))) : el('p', { class: 'vazio', text: 'Sem horas no período.' }));
     desenharTudo();
+    await carregarLanc(id);
+  }
+
+  // Lançamentos do período: corrigir ou apagar (ex.: cronômetro esquecido ligado)
+  const lancBox = el('div', { class: 'horas__corpo' });
+  const txtHoras = (h) => String(h).replace('.', ',');
+  const lerHoras = (v) => { const t = v.trim().replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
+  function editar(a) {
+    const e = {};
+    const geral = el('p', { class: 'erro-form', role: 'alert' });
+    const inD = el('input', { type: 'date', name: 'data', required: true, value: a.data, max: hoje });
+    const inH = el('input', { type: 'text', name: 'horas', required: true, inputmode: 'decimal', value: txtHoras(a.horas), autocomplete: 'off' });
+    const inO = el('input', { type: 'text', name: 'observacao', maxlength: '300', value: a.observacao || '' });
+    return dialogo(`Editar lançamento — ${a.negocio_titulo}`, el('div', { class: 'dialogo__grade' }, campoForm(e, 'Data', 'data', inD), campoForm(e, 'Horas', 'horas', inH),
+      campoForm(e, 'Observação', 'observacao', inO, true), geral), {
+      aoConfirmar: async () => {
+        const horas = lerHoras(inH.value);
+        if (Number.isNaN(horas)) { mostrarErros(e, geral, { erros: { horas: 'informe um número, ex.: 2,5' } }); return null; }
+        try {
+          await api('PATCH', `/api/horas/${a.id}`, { data: inD.value, horas, observacao: inO.value.trim() || null });
+          return true;
+        } catch (er) { mostrarErros(e, geral, er); return null; }
+      },
+    }).then((ok) => { if (ok) { aviso('Lançamento atualizado', 'ok'); carregar(); } });
+  }
+  async function apagar(a) {
+    if (!confirm(`Apagar ${hh(a.horas)} de ${dataBR(a.data)} em “${a.negocio_titulo}”?`)) return;
+    try { await api('DELETE', `/api/horas/${a.id}`); aviso('Lançamento apagado', 'ok'); await carregar(); } catch (er) { aviso(mensagemErro(er)); }
+  }
+  async function carregarLanc(id) {
+    let l;
+    try { l = await api('GET', `/api/horas?${new URLSearchParams({ de: f.de, ate: f.ate })}`); } catch (e) { if (id === seq) lancBox.replaceChildren(el('p', { class: 'erro-form', text: mensagemErro(e) })); return; }
+    if (id !== seq) return;
+    const admin = sessao.usuario.perfil === 'admin';
+    const pode = (a) => admin || a.usuario_id === sessao.usuario.id;
+    lancBox.replaceChildren(l.length ? el('div', { class: 'tabela-rolagem' }, el('table', { class: 'tabela' },
+      el('thead', {}, el('tr', {}, ['Data', 'Projeto', 'Pessoa', 'Horas', 'Observação', ''].map((c, i) => el('th', { class: i === 3 ? 'num' : '', text: c })))),
+      el('tbody', {}, l.map((a) => el('tr', {},
+        el('td', { text: dataBR(a.data) }), el('td', { text: a.negocio_titulo }), el('td', { text: a.usuario_nome }),
+        el('td', { class: 'num', text: hh(a.horas) }), el('td', { text: a.observacao || '' }),
+        el('td', {}, pode(a) ? el('div', { class: 'acoes' },
+          el('button', { type: 'button', class: 'botao botao--leve botao--peq', text: 'Editar', 'aria-label': `Editar lançamento de ${dataBR(a.data)} em ${a.negocio_titulo}`, onclick: () => editar(a) }),
+          el('button', { type: 'button', class: 'botao botao--leve botao--peq', text: 'Apagar', 'aria-label': `Apagar lançamento de ${dataBR(a.data)} em ${a.negocio_titulo}`, onclick: () => apagar(a) })) : null)))))) 
+      : el('p', { class: 'vazio', text: 'Sem lançamentos no período.' }));
   }
 
   // Lançamento manual
@@ -189,6 +233,7 @@ export async function renderHoras(alvo) {
 
   alvo.replaceChildren(el('div', { class: 'horas' },
     el('h1', { class: 'barra__titulo', text: 'Horas' }), filtros, corpo,
+    el('section', { class: 'horas__lanc', 'aria-label': 'Lançamentos' }, el('h2', { class: 'secao__titulo', text: 'Lançamentos' }), lancBox),
     el('section', { class: 'horas__lanc', 'aria-label': 'Lançar horas' }, el('h2', { class: 'secao__titulo', text: 'Lançar horas' }), form)));
   await carregar();
 }
