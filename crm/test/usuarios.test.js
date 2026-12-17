@@ -98,3 +98,21 @@ test('PATCH: admin não desativa nem rebaixa a si; sempre sobra um admin ativo',
   assert.strictEqual(t.db.prepare("SELECT COUNT(*) n FROM usuarios WHERE perfil='admin' AND ativo=1").get().n, 1);
   await t.fechar();
 });
+
+test('erro do banco depois do await vira 500, sem derrubar o processo', async () => {
+  const t = await cenario();
+  t.db.exec('CREATE TRIGGER falha BEFORE INSERT ON usuarios BEGIN SELECT RAISE(ABORT, \'boom\'); END');
+  const orig = console.error; console.error = () => {};
+  try {
+    const r = await t.req(t.admin, 'POST', '/api/usuarios', { nome: 'Z', email: 'z@x.com', senha: SENHA, perfil: 'instalador' });
+    assert.strictEqual(r.status, 500);
+  } finally { console.error = orig; }
+  t.db.exec('DROP TRIGGER falha');
+  t.db.exec('CREATE TRIGGER falha2 BEFORE UPDATE ON usuarios BEGIN SELECT RAISE(ABORT, \'boom\'); END');
+  console.error = () => {};
+  try {
+    assert.strictEqual((await t.req(t.admin, 'PATCH', `/api/usuarios/${t.ids.beto}`, { senha: 'outra-senha-456' })).status, 500);
+  } finally { console.error = orig; }
+  assert.strictEqual((await t.req(t.admin, 'GET', '/api/usuarios')).status, 200); // servidor segue de pé
+  await t.fechar();
+});
