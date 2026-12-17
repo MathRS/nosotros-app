@@ -99,7 +99,7 @@ function rotasNegocios() {
     const { db, agora, hoje } = req.app.locals;
     const v = validarNegocio(req.body, { parcial: true, hoje: hoje() });
     if (!v.ok) return res.status(400).json({ erros: v.erros });
-    if (req.usuario.perfil !== 'admin') for (const k of ['responsavel_id', 'participante_id', 'valor_centavos']) delete v.valor[k];
+    if (req.usuario.perfil !== 'admin') for (const k of ['cliente_id', 'responsavel_id', 'participante_id', 'valor_centavos']) delete v.valor[k];
     const erros = {};
     if (v.valor.cliente_id !== undefined && !db.prepare('SELECT 1 FROM clientes WHERE id = ?').get(v.valor.cliente_id)) erros.cliente_id = 'cliente não encontrado';
     for (const k of ['responsavel_id', 'participante_id']) {
@@ -140,7 +140,7 @@ function rotasNegocios() {
     if (typeof etapa !== 'string') return res.status(400).json({ erros: { etapa: 'obrigatório' } });
     const mov = aplicarMovimento(n, etapa, { motivo: typeof motivo === 'string' ? motivo : undefined });
     if (mov.erro) return res.status(400).json({ erros: { [etapa === 'andon' && etapaValida(n.quadro, etapa) ? 'motivo' : 'etapa']: mov.erro } });
-    if (etapa === n.etapa && etapa !== 'andon') return res.json(n); // no-op
+    if (etapa === n.etapa) return res.json(n); // no-op
     aplicar(req, res, n, mov);
   });
 

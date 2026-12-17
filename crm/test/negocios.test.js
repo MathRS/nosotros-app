@@ -71,6 +71,11 @@ test('Andon exige motivo; resolver volta à etapa anterior; dias_parado', async 
   assert.strictEqual(a.corpo.etapa, 'andon');
   assert.strictEqual(a.corpo.etapa_antes_andon, 'execucao');
   assert.strictEqual(notas(t, n.id)[0].texto, 'Movido de Execução para Andon por Ana — Motivo: Falta cabo');
+  const dup = await t.req(t.admin, 'POST', `/api/negocios/${n.id}/mover`, { etapa: 'andon', motivo: 'outro' });
+  assert.strictEqual(dup.status, 200);
+  assert.strictEqual(dup.corpo.etapa_desde, a.corpo.etapa_desde);
+  assert.strictEqual(dup.corpo.motivo_andon, 'Falta cabo');
+  assert.strictEqual(notas(t, n.id).length, 1);
   assert.strictEqual((await lista(t, 'quadro=obra'))[0].dias_parado, 5);
   const r = await t.req(t.admin, 'POST', `/api/negocios/${n.id}/resolver-andon`);
   assert.strictEqual(r.corpo.etapa, 'execucao');
@@ -125,6 +130,11 @@ test('instalador: negócio alheio -> 404; campos restritos ignorados', async () 
   assert.strictEqual((await t.req(t.inst, 'GET', '/api/negocios')).corpo.length, 1);
   const p = await t.req(t.inst, 'PATCH', `/api/negocios/${meu.id}`, { titulo: 'Novo', valor_centavos: 1, responsavel_id: t.ids.ana, participante_id: t.ids.ana });
   assert.strictEqual(p.status, 200);
+  const outroCli = Number(t.db.prepare("INSERT INTO clientes (nome, criado_em) VALUES ('Outro', '2026-01-01')").run().lastInsertRowid);
+  const pc = await t.req(t.inst, 'PATCH', `/api/negocios/${meu.id}`, { cliente_id: outroCli });
+  assert.strictEqual(pc.status, 200);
+  assert.strictEqual(pc.corpo.cliente_id, t.cliente);
+  assert.strictEqual((await t.req(t.inst, 'GET', `/api/clientes/${outroCli}`)).status, 404);
   assert.deepStrictEqual([p.corpo.titulo, p.corpo.valor_centavos, p.corpo.responsavel_id, p.corpo.participante_id], ['Novo', 5000, t.ids.beto, null]);
   const g = await t.req(t.inst, 'GET', `/api/negocios/${meu.id}`);
   assert.strictEqual(g.corpo.horas_realizadas, 0);
