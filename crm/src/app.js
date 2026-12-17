@@ -5,6 +5,7 @@ const { cabecalhos, exigirOrigem } = require('./seguranca');
 const rotasSessao = require('./rotas/sessao');
 const rotasClientes = require('./rotas/clientes');
 const rotasNegocios = require('./rotas/negocios');
+const { rotasAtividades, rotaHoje } = require('./rotas/atividades');
 
 const PUBLICO = path.join(__dirname, '..', 'public');
 
@@ -26,6 +27,8 @@ function criarApp({ db, origem, hoje = hojeLocal, agora = () => new Date() }) {
   app.use('/api/sessao', rotasSessao());
   app.use('/api/clientes', rotasClientes());
   app.use('/api/negocios', rotasNegocios());
+  app.use('/api/atividades', rotasAtividades());
+  app.use('/api/hoje', rotaHoje());
   app.use('/api', (req, res) => res.status(404).json({ erro: 'Não encontrado' }));
 
   const paginaPrivada = (req, res) => (auth.usuarioDaSessao(req, res)
