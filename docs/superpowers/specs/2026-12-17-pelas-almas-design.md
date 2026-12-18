@@ -170,3 +170,77 @@ escolhida sair do arquivo, o app volta a usar só as regras gerais.
     "festasRemovidas": [], "penitencias": [] }
 ]
 ```
+
+## Tipos de usuário e planilhas do Google (acréscimo de 18/12/2026)
+
+Existem três tipos de usuário. Quem pode editar o quê é controlado pelo compartilhamento do
+Google, não pelo app. O app não tem login.
+
+- **Macro:** é dono da planilha **Geral** e edita as penitências gerais, as festas gerais e a
+  lista de missões.
+- **Coordenação:** é editora da planilha **da própria missão** e edita as festas e as
+  penitências que a missão acrescenta.
+- **Servo:** só usa o app (escolhe a missão e recebe os lembretes).
+
+Abordagem escolhida pelo usuário: planilhas do Google em vez de login no app com banco de dados
+(Firebase). O motivo é ter pouco código, nenhum custo e nenhum servidor. O custo é que a
+edição acontece fora do app.
+
+### Planilha Geral (Macro)
+
+Abas:
+- `Penitencias`: as penitências gerais.
+- `Festas`: festas a incluir ou remover.
+- `Missoes`: o nome de cada missão e o link da sua planilha publicada.
+
+### Planilha de cada missão (Coordenação)
+
+Abas: `Penitencias` e `Festas`, com as mesmas colunas da Geral. Elas só acrescentam às regras
+gerais.
+
+### Colunas
+
+`Penitencias`:
+
+| titulo | tipo | dias | aviso_apps | hora | texto | dias_lembrete | texto_festa | hora_vespera | texto_vespera |
+|---|---|---|---|---|---|---|---|---|---|
+| Sem redes sociais | dias da semana | quinta | sim | 07:00 | Hoje é quinta: sem redes sociais, pelas almas. | | | | |
+| Doces e refrigerante só em festas e solenidades | exceto festas | | | | | | Hoje é {festa}: doces e refrigerante permitidos. | 20:00 | Amanhã é {festa}: doces permitidos. |
+
+- `tipo` aceita `sempre`, `dias da semana` ou `exceto festas`.
+- `dias` e `dias_lembrete` recebem nomes de dias separados por vírgula, por exemplo
+  `quinta, sexta`.
+
+`Festas`:
+
+| data | nome | acao |
+|---|---|---|
+| 20/09/2027 | Festa da Padroeira | incluir |
+
+- `data` vai no formato dia/mês/ano.
+- `acao` é `incluir` ou `remover`.
+
+`Missoes`:
+
+| nome | link |
+|---|---|
+| Missão São Paulo | (link "Publicar na Web" da planilha da missão, em formato CSV) |
+
+### Como o app usa as planilhas
+
+- O endereço publicado da planilha Geral fica fixo no app.
+- O app baixa a Geral e **só a planilha da missão escolhida**. Cada uma é validada e guardada
+  separadamente.
+- Uma planilha com erro (data, dia ou tipo inválido) é ignorada inteira, e o app continua com a
+  última versão boa **dela**. Um erro na planilha de uma missão não atrapalha as outras missões
+  nem as regras gerais.
+- O arquivo `regras/regras.json` deixa de ser baixado do GitHub. Ele continua embutido no app
+  para o primeiro uso sem internet.
+- A missão é identificada pelo nome. Se ela sumir da lista ou mudar de nome, o app pede a
+  escolha de novo.
+
+### Entregáveis extras
+
+- Modelos das abas em CSV, em `regras/modelos/`, para importar no Google Planilhas.
+- Um guia curto em `regras/COMO-EDITAR.md` para o Macro e para a Coordenação: como criar,
+  compartilhar e publicar as planilhas.
