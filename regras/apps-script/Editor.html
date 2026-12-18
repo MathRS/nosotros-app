@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root { --tinta: #1f2a44; --ouro: #a8822e; --papel: #faf7f0; --linha: #e4dccb; --suave: #6b6457; --erro: #a33b2b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tinta); background: var(--papel); }
+  header { padding: 18px 24px 0; }
+  h1 { font: 600 22px Georgia, serif; margin: 0; }
+  h1 small { font: 13px -apple-system, sans-serif; color: var(--suave); margin-left: 8px; }
+  nav { display: flex; gap: 4px; margin-top: 14px; border-bottom: 1px solid var(--linha); }
+  nav button { border: 0; background: none; padding: 10px 16px; font: inherit; color: var(--suave); cursor: pointer; border-bottom: 2px solid transparent; }
+  nav button[aria-selected="true"] { color: var(--tinta); border-color: var(--ouro); font-weight: 600; }
+  main { padding: 18px 24px 90px; }
+  .ajuda { color: var(--suave); margin: 0 0 14px; }
+  .cartao { background: #fff; border: 1px solid var(--linha); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .topo { display: flex; gap: 10px; align-items: center; }
+  .topo input { flex: 1; font-weight: 600; font-size: 15px; }
+  label { display: block; font-size: 12px; color: var(--suave); margin: 10px 0 4px; }
+  input, select, textarea { font: inherit; color: inherit; border: 1px solid var(--linha); border-radius: 6px; padding: 7px 9px; background: #fff; width: 100%; }
+  input:focus, select:focus { outline: 2px solid var(--ouro); outline-offset: -1px; }
+  .grade { display: grid; grid-template-columns: 150px 1fr; gap: 0 12px; }
+  .grade3 { display: grid; grid-template-columns: 170px 1fr 140px auto; gap: 10px; align-items: end; }
+  .dias { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dias button { border: 1px solid var(--linha); background: #fff; border-radius: 999px; padding: 5px 11px; font: inherit; cursor: pointer; }
+  .dias button[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  .secao { margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--linha); }
+  .chave { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .chave input { width: auto; }
+  .remover { border: 0; background: none; color: var(--suave); cursor: pointer; font-size: 18px; padding: 4px 8px; }
+  .remover:hover { color: var(--erro); }
+  .novo { border: 1px dashed var(--ouro); background: none; color: var(--ouro); border-radius: 10px; padding: 10px; width: 100%; font: inherit; font-weight: 600; cursor: pointer; }
+  footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--linha); padding: 12px 24px; display: flex; gap: 12px; align-items: center; }
+  .salvar { background: var(--tinta); color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  .salvar:disabled { opacity: .5; cursor: wait; }
+  #status { flex: 1; color: var(--suave); }
+  #erros { background: #fbeeea; border: 1px solid #ecc5bc; color: var(--erro); border-radius: 8px; padding: 10px 14px 10px 30px; margin: 0 0 14px; }
+  .escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 640px; }
+  .escolha button { text-align: left; background: #fff; border: 1px solid var(--linha); border-radius: 10px; padding: 16px; font: inherit; cursor: pointer; }
+  .escolha button:hover { border-color: var(--ouro); }
+  .escolha strong { display: block; font: 600 16px Georgia, serif; margin-bottom: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pelas Almas <small id="subtitulo">carregando…</small></h1>
+  <nav id="abas" role="tablist" hidden></nav>
+</header>
+<main id="conteudo"></main>
+<footer id="rodape" hidden>
+  <button class="salvar" id="salvar" onclick="salvar()">Salvar</button>
+  <span id="status" role="status"></span>
+</footer>
+
+<script>
+var DIAS = [['domingo', 'Dom'], ['segunda', 'Seg'], ['terca', 'Ter'], ['quarta', 'Qua'], ['quinta', 'Qui'], ['sexta', 'Sex'], ['sabado', 'Sáb']];
+var dados = null, aba = 'penitencias', erros = [];
+
+function el(tag, attrs, filhos) {
+  var e = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(function (k) {
+    if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), attrs[k]);
+    else if (k === 'texto') e.textContent = attrs[k];
+    else e.setAttribute(k, attrs[k]);
+  });
+  (filhos || []).forEach(function (f) { if (f) e.appendChild(f); });
+  return e;
+}
+function campo(rotulo, item, chave, extra) {
+  var input = el('input', Object.assign({ value: item[chave] || '', oninput: function () { item[chave] = input.value; mudou(); } }, extra || {}));
+  return el('div', {}, [el('label', { texto: rotulo }), input]);
+}
+function horaCampo(rotulo, item, chave) { return campo(rotulo, item, chave, { type: 'time' }); }
+
+function normal(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/-feira$/, ''); }
+function diasDe(texto) { return String(texto || '').split(',').map(normal).filter(Boolean); }
+function seletorDias(item, chave) {
+  var div = el('div', { class: 'dias', role: 'group' });
+  DIAS.forEach(function (d) {
+    var b = el('button', { type: 'button', texto: d[1], 'aria-label': d[0], 'aria-pressed': String(diasDe(item[chave]).indexOf(d[0]) >= 0) });
+    b.onclick = function () {
+      var atuais = diasDe(item[chave]);
+      atuais = atuais.indexOf(d[0]) >= 0 ? atuais.filter(function (x) { return x !== d[0]; }) : atuais.concat(d[0]);
+      item[chave] = DIAS.map(function (x) { return x[0]; }).filter(function (x) { return atuais.indexOf(x) >= 0; }).join(', ');
+      b.setAttribute('aria-pressed', String(atuais.indexOf(d[0]) >= 0));
+      mudou();
+    };
+    div.appendChild(b);
+  });
+  return div;
+}
+
+function cartaoPenitencia(p, i) {
+  var tipo = normal(p.tipo) || 'sempre';
+  var sel = el('select', { 'aria-label': 'Quando vale', onchange: function () { p.tipo = sel.value; mudou(); desenhar(); } });
+  [['sempre', 'Todos os dias'], ['dias da semana', 'Em dias da semana'], ['exceto festas', 'Todos os dias, exceto festas e solenidades']]
+    .forEach(function (o) { sel.appendChild(el('option', { value: o[0], texto: o[1] })); });
+  sel.value = tipo;
+  var aviso = el('input', { type: 'checkbox', id: 'aviso' + i, onchange: function () { p.aviso_apps = aviso.checked ? 'sim' : ''; mudou(); } });
+  aviso.checked = normal(p.aviso_apps) === 'sim';
+  return el('div', { class: 'cartao' }, [
+    el('div', { class: 'topo' }, [
+      el('input', { value: p.titulo || '', placeholder: 'Título da penitência (ex.: Sem redes sociais)', 'aria-label': 'Título', oninput: function (e) { p.titulo = e.target.value; mudou(); } }),
+      el('button', { class: 'remover', title: 'Remover', 'aria-label': 'Remover penitência', texto: '✕', onclick: function () { dados.penitencias.splice(i, 1); mudou(); desenhar(); } }),
+    ]),
+    el('label', { texto: 'Quando vale' }), sel,
+    tipo === 'dias da semana' ? el('div', {}, [el('label', { texto: 'Dias' }), seletorDias(p, 'dias')]) : null,
+    el('div', { class: 'chave' }, [aviso, el('label', { for: 'aviso' + i, texto: 'Avisar quando a pessoa abrir os apps que escolheu evitar', style: 'margin:0;font-size:14px;color:inherit' })]),
+    el('div', { class: 'secao' }, [
+      el('div', { class: 'grade' }, [horaCampo('Lembrete às', p, 'hora'), campo('Texto do lembrete', p, 'texto', { placeholder: 'Hoje é quinta: sem redes sociais, pelas almas.' })]),
+      el('label', { texto: 'Lembrar só nestes dias (nenhum marcado = todos os dias em que vale)' }), seletorDias(p, 'dias_lembrete'),
+    ]),
+    tipo === 'exceto festas' ? el('div', { class: 'secao' }, [
+      campo('Texto nos dias de festa ({festa} vira o nome da festa)', p, 'texto_festa', { placeholder: 'Hoje é {festa}: doces e refrigerante permitidos.' }),
+      el('div', { class: 'grade' }, [horaCampo('Véspera às', p, 'hora_vespera'), campo('Texto da véspera', p, 'texto_vespera', { placeholder: 'Amanhã é {festa}: doces permitidos.' })]),
+    ]) : null,
+  ]);
+}
+
+function paraIso(br) { var m = String(br || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; }
+function paraBr(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+
+function cartaoFesta(f, i) {
+  var data = el('input', { type: 'date', value: paraIso(f.data), 'aria-label': 'Data', oninput: function () { f.data = paraBr(data.value); mudou(); } });
+  var acao = el('select', { 'aria-label': 'Ação', onchange: function () { f.acao = acao.value; mudou(); } }, [
+    el('option', { value: 'incluir', texto: 'Liberar doces' }), el('option', { value: 'remover', texto: 'Não liberar' })]);
+  acao.value = normal(f.acao) || 'incluir';
+  return el('div', { class: 'cartao grade3' }, [
+    el('div', {}, [el('label', { texto: 'Data' }), data]),
+    campo('Nome da festa', f, 'nome', { placeholder: 'Festa da Padroeira' }),
+    el('div', {}, [el('label', { texto: 'Neste dia' }), acao]),
+    el('button', { class: 'remover', 'aria-label': 'Remover festa', texto: '✕', onclick: function () { dados.festas.splice(i, 1); mudou(); desenhar(); } }),
+  ]);
+}
+
+function cartaoMissao(m, i) {
+  return el('div', { class: 'cartao grade3', style: 'grid-template-columns:1fr 2fr auto' }, [
+    campo('Nome da missão (aparece no app)', m, 'nome', { placeholder: 'Missão São Paulo' }),
+    campo('Link da planilha da missão', m, 'link', { placeholder: 'https://docs.google.com/spreadsheets/d/…' }),
+    el('button', { class: 'remover', 'aria-label': 'Remover missão', texto: '✕', onclick: function () { dados.missoes.splice(i, 1); mudou(); desenhar(); } }),
+  ]);
+}
+
+var ABAS = {
+  penitencias: { titulo: 'Penitências', cartao: cartaoPenitencia, novo: function () { return { tipo: 'sempre' }; }, rotulo: '+ Nova penitência',
+    ajuda: function () { return dados.tipo === 'geral' ? 'Valem para todos os jovens.' : 'Penitências próprias da missão, somadas às gerais.'; } },
+  festas: { titulo: 'Festas', cartao: cartaoFesta, novo: function () { return { acao: 'incluir' }; }, rotulo: '+ Nova data',
+    ajuda: function () { return 'O app já calcula as solenidades e festas da Igreja. Use aqui para incluir outras (como a da padroeira) ou para não liberar alguma. As datas valem só para o ano escolhido.'; } },
+  missoes: { titulo: 'Missões', cartao: cartaoMissao, novo: function () { return {}; }, rotulo: '+ Nova missão',
+    ajuda: function () { return 'Cada missão tem a própria planilha, editada pela coordenação. Ela precisa estar compartilhada como “Qualquer pessoa com o link: Leitor”.'; } },
+};
+
+function desenhar() {
+  var main = document.getElementById('conteudo');
+  main.innerHTML = '';
+  if (!dados.tipo) return desenharEscolha(main);
+  document.getElementById('subtitulo').textContent = dados.tipo === 'geral' ? 'planilha Geral (Macro)' : dados.nome + ' (Coordenação)';
+  var nav = document.getElementById('abas');
+  nav.hidden = false; nav.innerHTML = '';
+  Object.keys(ABAS).filter(function (k) { return dados[k]; }).forEach(function (k) {
+    nav.appendChild(el('button', { role: 'tab', 'aria-selected': String(k === aba), texto: ABAS[k].titulo + ' (' + dados[k].length + ')', onclick: function () { aba = k; desenhar(); } }));
+  });
+  document.getElementById('rodape').hidden = false;
+  if (erros.length) {
+    var ul = el('ul', { id: 'erros', role: 'alert' });
+    erros.forEach(function (e) { ul.appendChild(el('li', { texto: e })); });
+    main.appendChild(ul);
+  }
+  main.appendChild(el('p', { class: 'ajuda', texto: ABAS[aba].ajuda() }));
+  dados[aba].forEach(function (item, i) { main.appendChild(ABAS[aba].cartao(item, i)); });
+  main.appendChild(el('button', { class: 'novo', texto: ABAS[aba].rotulo, onclick: function () { dados[aba].push(ABAS[aba].novo()); mudou(); desenhar(); } }));
+}
+
+function desenharEscolha(main) {
+  document.getElementById('subtitulo').textContent = 'primeira vez nesta planilha';
+  main.appendChild(el('p', { class: 'ajuda', texto: 'Esta planilha é de quê? As abas certas serão criadas.' }));
+  main.appendChild(el('div', { class: 'escolha' }, [
+    el('button', { onclick: function () { preparar('geral'); } }, [el('strong', { texto: 'Planilha Geral' }), el('span', { texto: 'Do Macro: penitências de todos, festas e lista de missões.' })]),
+    el('button', { onclick: function () { preparar('missao'); } }, [el('strong', { texto: 'Planilha de uma missão' }), el('span', { texto: 'Da coordenação: festa da padroeira e penitências próprias.' })]),
+  ]));
+}
+
+function mudou() { document.getElementById('status').textContent = 'Alterações não salvas'; }
+function receber(d) { dados = d; erros = []; desenhar(); }
+function falhou(e) { document.getElementById('status').textContent = 'Erro: ' + (e && e.message || e); document.getElementById('salvar').disabled = false; }
+
+function preparar(tipo) { google.script.run.withSuccessHandler(receber).withFailureHandler(falhou).preparar(tipo); }
+function salvar() {
+  var botao = document.getElementById('salvar');
+  botao.disabled = true;
+  document.getElementById('status').textContent = 'Salvando…';
+  google.script.run.withFailureHandler(falhou).withSuccessHandler(function (r) {
+    botao.disabled = false;
+    erros = r.erros;
+    document.getElementById('status').textContent = erros.length ? 'Nada foi salvo: corrija os itens em vermelho.' : 'Salvo em ' + r.salvoEm + '. Os celulares recebem ao abrir o app.';
+    desenhar();
+  }).salvar({ penitencias: dados.penitencias, festas: dados.festas, missoes: dados.missoes });
+}
+
+google.script.run.withSuccessHandler(receber).withFailureHandler(falhou).carregar();
+</script>
+</body>
+</html>

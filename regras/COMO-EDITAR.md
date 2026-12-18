@@ -12,32 +12,47 @@ uma é definido pelo compartilhamento do Google.
 A missão só **acrescenta** às regras gerais. Ela não consegue tirar nem mudar uma penitência
 geral.
 
-## 1. Macro: criar a planilha Geral (uma vez)
+## 1. Instalar o editor na planilha (uma vez por planilha)
 
-1. No Google Drive, crie uma planilha chamada `Pelas Almas — Geral`.
-2. Crie três abas com estes nomes exatos, sem acento: `Penitencias`, `Festas` e `Missoes`.
-3. Em cada aba, importe o modelo correspondente da pasta `modelos/`: `geral-Penitencias.csv`,
-   `geral-Festas.csv` e `geral-Missoes.csv`. Para importar, use **Arquivo → Importar → Fazer upload**
-   e escolha **Substituir a página atual**.
-4. Selecione tudo em cada aba e use **Formatar → Número → Texto simples**. Isso impede que o
-   Google transforme datas e horários em outro formato.
-5. Em **Compartilhar → Acesso geral**, escolha **Qualquer pessoa com o link → Leitor**. Só o
+O jeito mais fácil de editar é pelo editor **Pelas Almas → Editar regras**, que abre dentro da
+própria planilha, com cartões, seletores de dia e campos de hora e de data. Para instalar:
+
+1. No Google Drive, crie a planilha: `Pelas Almas — Geral` (Macro) ou
+   `Pelas Almas — Missão <nome>` (Coordenação).
+2. Abra **Extensões → Apps Script**.
+3. No arquivo `Código.gs`, apague tudo e cole o conteúdo de `apps-script/Codigo.gs`.
+4. Clique em **+ → HTML**, dê o nome `Editor` (exatamente assim) e cole o conteúdo de
+   `apps-script/Editor.html`.
+5. Clique em **Salvar** (ícone de disquete), feche o Apps Script e recarregue a planilha.
+6. Vai aparecer o menu **Pelas Almas → Editar regras**.
+   - Na primeira vez, o Google pede autorização. Se aparecer "O Google não verificou este
+     app", clique em **Avançado → Acessar** (o script é seu e só mexe nesta planilha).
+   - O editor pergunta se a planilha é a **Geral** ou de uma **missão** e cria as abas sozinho.
+7. Ao clicar em **Salvar**, o editor confere tudo. Se algo estiver errado, ele mostra o
+   problema em vermelho e **não grava nada**.
+
+Só os **editores** da planilha conseguem usar o editor. Quem tem o link só para ver não consegue.
+
+*Alternativa sem editor:* criar as abas à mão e importar os modelos de `modelos/` (**Arquivo →
+Importar**, com todas as células formatadas como **Texto simples**).
+
+## 2. Compartilhar
+
+### Planilha Geral (Macro)
+
+1. Em **Compartilhar → Acesso geral**, escolha **Qualquer pessoa com o link → Leitor**. Só o
    Macro deve aparecer como **Editor**.
-6. Mande o link da planilha para quem cuida do app. O ID dela (o trecho entre `/d/` e `/edit`)
+2. Mande o link da planilha para quem cuida do app. O ID dela (o trecho entre `/d/` e `/edit`)
    precisa ser colocado no app uma única vez.
 
-## 2. Coordenação: criar a planilha da missão (uma vez)
+### Planilha de cada missão (Coordenação)
 
-1. Crie uma planilha chamada `Pelas Almas — Missão <nome>`.
-2. Crie duas abas com estes nomes exatos: `Penitencias` e `Festas`. Importe os modelos
-   `missao-Penitencias.csv` e `missao-Festas.csv`.
-3. Formate tudo como **Texto simples**, como no passo 1.4.
-4. Compartilhe como **Qualquer pessoa com o link → Leitor**. Os coordenadores da missão ficam
+1. Compartilhe como **Qualquer pessoa com o link → Leitor**. Os coordenadores da missão ficam
    como **Editores**.
-5. Mande o link para o Macro. O Macro acrescenta uma linha na aba `Missoes` da Geral, com o
-   nome da missão e esse link. Esse nome é o que aparece no app para o Servo escolher.
+2. Mande o link para o Macro. O Macro cadastra a missão na aba **Missões** do editor da Geral,
+   com o nome e esse link. Esse nome é o que aparece no app para o Servo escolher.
 
-## 3. As colunas
+## 3. As colunas (para quem edita direto nas células)
 
 ### Aba `Penitencias`
 
