@@ -1,14 +1,14 @@
 import arquivo from '../../regras/regras.json';
 
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
-const mockCarregarRegras = jest.fn(async () => ({
+const mockCarregarRegras = jest.fn(async (_missao: string | null) => ({
   regras: require('./regras').validarRegras({
     ...arquivo,
     missoes: [{ id: 'sp', nome: 'Missão São Paulo', festasExtras: [{ data: '2027-09-20', nome: 'Festa da Padroeira' }] }],
   }),
   atualizadoEm: null,
 }));
-jest.mock('./carregarRegras', () => ({ carregarRegras: () => mockCarregarRegras() }));
+jest.mock('./carregarRegras', () => ({ carregarRegras: (m: string | null) => mockCarregarRegras(m) }));
 jest.mock('./notificacoes', () => ({
   ...jest.requireActual('./notificacoes'),
   reagendar: () => new Promise<void>(() => {}),
@@ -39,4 +39,13 @@ test('missão escolhida é guardada e somada às regras gerais', async () => {
   expect(depois.missao).toBe('sp');
   expect(depois.regras.festasExtras).toEqual([{ data: '2027-09-20', nome: 'Festa da Padroeira' }]);
   expect(depois.missoes.map(m => m.nome)).toEqual(['Missão São Paulo']);
+});
+
+test('a missão escolhida é passada ao download; missão que sumiu da lista pede escolha de novo', async () => {
+  await escolherMissao('sp');
+  await carregar(new Date(2027, 11, 12, 7));
+  expect(mockCarregarRegras).toHaveBeenLastCalledWith('sp');
+  await escolherMissao('sumiu');
+  const r = await carregar(new Date(2027, 11, 12, 8));
+  expect(r.missao).toBeNull();
 });

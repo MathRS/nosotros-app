@@ -1,0 +1,5 @@
+titulo,tipo,dias,aviso_apps,hora,texto,dias_lembrete,texto_festa,hora_vespera,texto_vespera
+Sem redes sociais,dias da semana,quinta,sim,07:00,"Hoje é quinta: sem redes sociais, pelas almas.",,,,
+Doces e refrigerante só em festas e solenidades,exceto festas,,,,,,Hoje é {festa}: doces e refrigerante permitidos.,20:00,Amanhã é {festa}: doces permitidos.
+Dormir no chão,dias da semana,sexta,,21:00,Hoje é noite de dormir no chão.,,,,
+Nenhum chocolate — oferte a uma criança pobre,sempre,,,10:00,Recebeu chocolate? Oferte a uma criança pobre.,domingo,,,

@@ -16,7 +16,7 @@ type Acrescimos = {
   festasExtras: { data: string; nome: string }[];
   festasRemovidas: string[];
 };
-export type Missao = Acrescimos & { id: string; nome: string };
+export type Missao = Acrescimos & { id: string; nome: string; link?: string };
 export type Regras = Acrescimos & { ano: number; missoes: Missao[] };
 export type Dia = {
   data: string;
@@ -55,7 +55,8 @@ export function validarRegras(x: any): Regras | null {
   if (!x || !Number.isInteger(x.ano) || !Array.isArray(x.penitencias) || !x.penitencias.length) return null;
   const geral = acrescimos(x);
   const missoes = (Array.isArray(x.missoes) ? x.missoes : x.missoes === undefined ? [] : null)?.map((m: any) =>
-    m && typeof m.id === 'string' && typeof m.nome === 'string' && acrescimos(m) ? { id: m.id, nome: m.nome, ...acrescimos(m)! } : null);
+    m && typeof m.id === 'string' && typeof m.nome === 'string' && (m.link === undefined || typeof m.link === 'string') && acrescimos(m)
+      ? { id: m.id, nome: m.nome, ...(m.link ? { link: m.link } : {}), ...acrescimos(m)! } : null);
   if (!geral || !missoes || missoes.includes(null)) return null;
   return { ano: x.ano, ...geral, missoes };
 }

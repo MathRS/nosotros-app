@@ -224,11 +224,12 @@ gerais.
 
 | nome | link |
 |---|---|
-| Missão São Paulo | (link "Publicar na Web" da planilha da missão, em formato CSV) |
+| Missão São Paulo | (link da planilha da missão, compartilhada como "Qualquer pessoa com o link: Leitor") |
 
 ### Como o app usa as planilhas
 
-- O endereço publicado da planilha Geral fica fixo no app.
+- O ID da planilha Geral fica fixo no app (`src/config.ts`). Cada aba é baixada pelo nome, em
+  CSV. As planilhas não precisam de "Publicar na Web", só de "Qualquer pessoa com o link: Leitor".
 - O app baixa a Geral e **só a planilha da missão escolhida**. Cada uma é validada e guardada
   separadamente.
 - Uma planilha com erro (data, dia ou tipo inválido) é ignorada inteira, e o app continua com a

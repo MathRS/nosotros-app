@@ -18,7 +18,10 @@ const ouvintes = new Set<() => void>();
 export function carregar(agora = new Date()) {
   if (!carregando || carregadoNoDia !== isoLocal(agora)) {
     carregadoNoDia = isoLocal(agora);
-    carregando = Promise.all([carregarRegras(), AsyncStorage.getItem('missao')]).then(([r, missao]) => {
+    carregando = AsyncStorage.getItem('missao').then(async guardada => {
+      const r = await carregarRegras(guardada);
+      // '' = nenhuma; missão que saiu da lista (ou mudou de nome) volta a pedir escolha.
+      const missao = guardada === '' || r.regras.missoes.some(m => m.id === guardada) ? guardada : null;
       const regras = regrasDaMissao(r.regras, missao);
       salvarResumo(proximosDias(regras, agora, 60));
       reagendar(regras).catch(() => {});
