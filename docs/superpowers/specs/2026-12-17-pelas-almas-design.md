@@ -153,3 +153,20 @@ se atualiza à meia-noite e sempre que o app baixa regras novas.
 
 - Visual e ícone, em tom sóbrio e católico.
 - O intervalo exato da verificação no Android, equilibrando bateria e rapidez do aviso.
+
+## Missões (acréscimo de 18/12/2026)
+
+Cada pessoa escolhe a sua missão. A lista de missões vem do arquivo de regras, e também existe
+a opção "Nenhuma (só regras gerais)". A escolha fica na tela "Sobre", e a tela "Hoje" pede essa
+escolha enquanto ela não foi feita. Cada missão **só acrescenta** às regras gerais: festas extras
+(como a da padroeira), festas removidas e penitências próprias. Ela não pode tirar nem mudar as
+penitências gerais. O arquivo continua um só e é editado pela coordenação geral. Se a missão
+escolhida sair do arquivo, o app volta a usar só as regras gerais.
+
+```json
+"missoes": [
+  { "id": "sao-paulo", "nome": "Missão São Paulo",
+    "festasExtras": [{ "data": "2027-08-15", "nome": "Festa da Padroeira" }],
+    "festasRemovidas": [], "penitencias": [] }
+]
+```

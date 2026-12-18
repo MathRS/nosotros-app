@@ -12,5 +12,6 @@
       "notificacao": { "diasSemana": [0], "hora": "10:00", "texto": "Recebeu chocolate? Oferte a uma criança pobre." } }
   ],
   "festasExtras": [],
-  "festasRemovidas": []
+  "festasRemovidas": [],
+  "missoes": []
 }

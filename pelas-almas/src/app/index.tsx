@@ -1,4 +1,5 @@
-import { StyleSheet } from 'react-native';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Tela } from '@/components/tela';
 import { ThemedText } from '@/components/themed-text';
@@ -18,6 +19,16 @@ export default function Hoje() {
         {hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
       </ThemedText>
       <ThemedText type="subtitle">Penitências de hoje</ThemedText>
+      {r?.missao === null && r.missoes.length > 0 && (
+        <Link href="/sobre" asChild>
+          <Pressable accessibilityRole="link">
+            <ThemedView type="backgroundSelected" style={styles.cartao}>
+              <ThemedText type="smallBold">Escolha sua missão</ThemedText>
+              <ThemedText type="small">Para ver as festas e penitências próprias dela. Toque aqui.</ThemedText>
+            </ThemedView>
+          </Pressable>
+        </Link>
+      )}
       {dia?.festa && (
         <ThemedView type="backgroundSelected" style={styles.cartao}>
           <ThemedText type="smallBold">{dia.festa.grau === 'solenidade' ? 'Solenidade' : 'Festa'}</ThemedText>

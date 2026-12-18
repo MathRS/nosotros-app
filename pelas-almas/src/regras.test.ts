@@ -1,5 +1,5 @@
 import arquivo from '../../regras/regras.json';
-import { penitenciasDoDia, validarRegras, Regras } from './regras';
+import { penitenciasDoDia, regrasDaMissao, validarRegras, Regras } from './regras';
 
 const regras = validarRegras(arquivo) as Regras;
 const ids = (d: { penitencias: { id: string }[] }) => d.penitencias.map(p => p.id);
@@ -44,4 +44,33 @@ test('validação', () => {
 
 test('textoLiberado que não é texto é recusado', () => {
   expect(validarRegras({ ...arquivo, penitencias: [{ id: 'd', titulo: 'd', tipo: 'exceto_festas', textoLiberado: 5 }] })).toBeNull();
+});
+
+describe('missões', () => {
+  const comMissao = validarRegras({
+    ...arquivo,
+    missoes: [{ id: 'sp', nome: 'Missão São Paulo',
+      festasExtras: [{ data: '2027-09-20', nome: 'Festa da Padroeira' }],
+      festasRemovidas: ['2027-08-10'],
+      penitencias: [{ id: 'terco', titulo: 'Terço pelas almas', tipo: 'dias_semana', dias: [1] }] }],
+  }) as Regras;
+
+  test('missão acrescenta festas, remove festas e soma penitências às gerais', () => {
+    const r = regrasDaMissao(comMissao, 'sp');
+    expect(penitenciasDoDia('2027-09-20', r).festa?.nome).toBe('Festa da Padroeira');
+    expect(penitenciasDoDia('2027-08-10', r).festa).toBeNull();
+    const segunda = penitenciasDoDia('2027-12-06', r);
+    expect(ids(segunda)).toEqual(expect.arrayContaining(['terco', 'doces', 'chocolate']));
+  });
+
+  test('sem missão ou missão que não existe usa só as gerais', () => {
+    expect(penitenciasDoDia('2027-09-20', regrasDaMissao(comMissao, null)).festa).toBeNull();
+    expect(ids(penitenciasDoDia('2027-12-06', regrasDaMissao(comMissao, 'sumiu')))).not.toContain('terco');
+  });
+
+  test('missão malformada invalida o arquivo', () => {
+    expect(validarRegras({ ...arquivo, missoes: [{ id: 'x', nome: 'X', festasExtras: [{ data: '20/09/2027', nome: 'P' }] }] })).toBeNull();
+    expect(validarRegras({ ...arquivo, missoes: [{ id: 'x', nome: 'X', penitencias: [{ id: 'a', titulo: 'a', tipo: 'outro' }] }] })).toBeNull();
+    expect(validarRegras({ ...arquivo, missoes: [{ nome: 'sem id' }] })).toBeNull();
+  });
 });

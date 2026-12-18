@@ -1,37 +1,51 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { carregarRegras, RegrasCarregadas } from './carregarRegras';
 import { isoLocal, reagendar } from './notificacoes';
+import { Missao, regrasDaMissao } from './regras';
 import { proximosDias, salvarResumo } from './resumo';
 
-let carregando: Promise<RegrasCarregadas> | null = null;
-let carregadoNoDia = '';
+// regras = gerais + missão escolhida; missao: null = ainda não escolheu, '' = nenhuma.
+export type Carregado = RegrasCarregadas & { missao: string | null; missoes: Missao[] };
 
-// Uma carga por dia: baixa regras, atualiza widget/avisos e reagenda lembretes (sem esperar por eles).
+let carregando: Promise<Carregado> | null = null;
+let carregadoNoDia = '';
+const ouvintes = new Set<() => void>();
+
+// Uma carga por dia (ou ao trocar de missão): baixa regras, atualiza widget/avisos e reagenda lembretes sem esperar.
 export function carregar(agora = new Date()) {
   if (!carregando || carregadoNoDia !== isoLocal(agora)) {
     carregadoNoDia = isoLocal(agora);
-    carregando = carregarRegras().then(r => {
-      salvarResumo(proximosDias(r.regras, agora, 60));
-      reagendar(r.regras).catch(() => {});
-      return r;
+    carregando = Promise.all([carregarRegras(), AsyncStorage.getItem('missao')]).then(([r, missao]) => {
+      const regras = regrasDaMissao(r.regras, missao);
+      salvarResumo(proximosDias(regras, agora, 60));
+      reagendar(regras).catch(() => {});
+      return { ...r, regras, missao, missoes: r.regras.missoes };
     });
   }
   return carregando;
 }
 
-// Devolve as regras e o dia de hoje; recarrega quando o app volta ao primeiro plano num dia novo.
-export function useRegras(): (RegrasCarregadas & { hoje: Date }) | null {
-  const [r, setR] = useState<(RegrasCarregadas & { hoje: Date }) | null>(null);
+export async function escolherMissao(id: string) {
+  await AsyncStorage.setItem('missao', id);
+  carregando = null;
+  ouvintes.forEach(f => f());
+}
+
+// Devolve as regras e o dia de hoje; recarrega num dia novo ou ao trocar de missão.
+export function useRegras(): (Carregado & { hoje: Date }) | null {
+  const [r, setR] = useState<(Carregado & { hoje: Date }) | null>(null);
   useEffect(() => {
     const atualizar = () => {
       const hoje = new Date();
       carregar(hoje).then(c => setR({ ...c, hoje }));
     };
     atualizar();
+    ouvintes.add(atualizar);
     const s = AppState.addEventListener('change', e => e === 'active' && atualizar());
-    return () => s.remove();
+    return () => { ouvintes.delete(atualizar); s.remove(); };
   }, []);
   return r;
 }

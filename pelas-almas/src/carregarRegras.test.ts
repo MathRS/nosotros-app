@@ -21,7 +21,7 @@ test('arquivo inválido na internet mantém o que estava guardado', async () => 
   const guardado = JSON.stringify({ regras: nova, atualizadoEm: '2027-01-01T00:00:00.000Z' });
   const s = memoria(guardado);
   const r = await carregarRegras(resposta({ ano: 2029 }), s);
-  expect(r).toEqual({ regras: nova, atualizadoEm: '2027-01-01T00:00:00.000Z' });
+  expect(r).toEqual({ regras: { ...nova, missoes: [] }, atualizadoEm: '2027-01-01T00:00:00.000Z' });
   expect(s.m.get('regras')).toBe(guardado);
 });
 

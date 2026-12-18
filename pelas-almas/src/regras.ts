@@ -11,12 +11,13 @@ export type Penitencia = {
   notificacao?: Notificacao;
   notificacaoVespera?: Notificacao;
 };
-export type Regras = {
-  ano: number;
+type Acrescimos = {
   penitencias: Penitencia[];
   festasExtras: { data: string; nome: string }[];
   festasRemovidas: string[];
 };
+export type Missao = Acrescimos & { id: string; nome: string };
+export type Regras = Acrescimos & { ano: number; missoes: Missao[] };
 export type Dia = {
   data: string;
   festa: Festa | null;
@@ -30,21 +31,45 @@ const ehDiasSemana = (x: unknown) => Array.isArray(x) && x.every(n => Number.isI
 const notificacaoOk = (n: any) =>
   n === undefined || (n && HORA.test(n.hora) && typeof n.texto === 'string' && (n.diasSemana === undefined || ehDiasSemana(n.diasSemana)));
 
+const penitenciasOk = (lista: any) =>
+  Array.isArray(lista) && lista.every((p: any) =>
+    p && typeof p.id === 'string' && typeof p.titulo === 'string' &&
+    ['sempre', 'dias_semana', 'exceto_festas'].includes(p.tipo) &&
+    (p.tipo !== 'dias_semana' || ehDiasSemana(p.dias)) &&
+    (p.textoLiberado === undefined || typeof p.textoLiberado === 'string') &&
+    notificacaoOk(p.notificacao) && notificacaoOk(p.notificacaoVespera));
+
+// Penitências e festas extras/removidas, iguais nas regras gerais e em cada missão; null se malformado.
+function acrescimos(x: any): Acrescimos | null {
+  const penitencias = x.penitencias ?? [];
+  const festasExtras = x.festasExtras ?? [];
+  const festasRemovidas = x.festasRemovidas ?? [];
+  if (!penitenciasOk(penitencias)) return null;
+  if (!Array.isArray(festasExtras) || !festasExtras.every((f: any) => f && DATA.test(f.data) && typeof f.nome === 'string')) return null;
+  if (!Array.isArray(festasRemovidas) || !festasRemovidas.every((d: any) => DATA.test(d))) return null;
+  return { penitencias, festasExtras, festasRemovidas };
+}
+
 // O arquivo vem da internet e é editado à mão: tudo que não bate com o formato é recusado.
 export function validarRegras(x: any): Regras | null {
   if (!x || !Number.isInteger(x.ano) || !Array.isArray(x.penitencias) || !x.penitencias.length) return null;
-  for (const p of x.penitencias) {
-    if (!p || typeof p.id !== 'string' || typeof p.titulo !== 'string') return null;
-    if (!['sempre', 'dias_semana', 'exceto_festas'].includes(p.tipo)) return null;
-    if (p.tipo === 'dias_semana' && !ehDiasSemana(p.dias)) return null;
-    if (p.textoLiberado !== undefined && typeof p.textoLiberado !== 'string') return null;
-    if (!notificacaoOk(p.notificacao) || !notificacaoOk(p.notificacaoVespera)) return null;
-  }
-  const extras = x.festasExtras ?? [];
-  const removidas = x.festasRemovidas ?? [];
-  if (!Array.isArray(extras) || !extras.every((f: any) => f && DATA.test(f.data) && typeof f.nome === 'string')) return null;
-  if (!Array.isArray(removidas) || !removidas.every((d: any) => DATA.test(d))) return null;
-  return { ano: x.ano, penitencias: x.penitencias, festasExtras: extras, festasRemovidas: removidas };
+  const geral = acrescimos(x);
+  const missoes = (Array.isArray(x.missoes) ? x.missoes : x.missoes === undefined ? [] : null)?.map((m: any) =>
+    m && typeof m.id === 'string' && typeof m.nome === 'string' && acrescimos(m) ? { id: m.id, nome: m.nome, ...acrescimos(m)! } : null);
+  if (!geral || !missoes || missoes.includes(null)) return null;
+  return { ano: x.ano, ...geral, missoes };
+}
+
+// Soma às regras gerais o que a missão escolhida acrescenta; missão desconhecida = só as gerais.
+export function regrasDaMissao(regras: Regras, missaoId: string | null): Regras {
+  const m = regras.missoes.find(x => x.id === missaoId);
+  if (!m) return regras;
+  return {
+    ...regras,
+    penitencias: [...regras.penitencias, ...m.penitencias],
+    festasExtras: [...regras.festasExtras, ...m.festasExtras],
+    festasRemovidas: [...regras.festasRemovidas, ...m.festasRemovidas],
+  };
 }
 
 export function festasComAjustes(ano: number, regras: Regras): Festa[] {
